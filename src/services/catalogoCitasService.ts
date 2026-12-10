@@ -7,26 +7,20 @@
    2. Indicar las especies de cada servicio.
    3. Relacionar los servicios con los veterinarios.
    4. Filtrar servicios según la mascota.
-   5. Filtrar veterinarios según su especialidad.
+   5. Filtrar médicos veterinarios según la especie.
    6. Validar las combinaciones de reserva.
    7. Mostrar precios en pesos chilenos.
    8. Mostrar la duración de cada servicio.
 ========================================================= */
 
-import {
-  listarVeterinarios
-} from './veterinariosService'
+import { listarVeterinarios } from './veterinariosService'
 
-import type {
-  Veterinario
-} from '../types/veterinario'
+import type { Veterinario } from '../types/veterinario'
 
 
 /* =========================================================
    1. TIPOS DE DATOS
 ========================================================= */
-
-/* Especies disponibles. */
 
 export type EspecieCita =
   | 'Perro'
@@ -34,8 +28,6 @@ export type EspecieCita =
   | 'Ave'
   | 'Conejo'
 
-
-/* Categorías del catálogo. */
 
 export type GrupoServicioCita =
   | 'Consultas'
@@ -45,8 +37,6 @@ export type GrupoServicioCita =
   | 'Exámenes'
   | 'Otros'
 
-
-/* Estructura de cada servicio veterinario. */
 
 export interface ServicioCita {
 
@@ -68,8 +58,8 @@ export interface ServicioCita {
   /* Precio en pesos chilenos. */
   precioCLP: number
 
-  /* Veterinarios que realizan el servicio. */
-  veterinarioIds?: number[]
+  /* Indica si la clínica debe confirmar el servicio. */
+  requiereConfirmacion?: boolean
 
   /* Información adicional. */
   nota?: string
@@ -109,8 +99,7 @@ export const CATALOGO_CITAS: ServicioCita[] = [
     grupo: 'Consultas',
     especies: [...PERRO_GATO],
     duracionMinutos: 30,
-    precioCLP: 15000,
-    veterinarioIds: [1]
+    precioCLP: 15000
   },
 
   {
@@ -118,6 +107,7 @@ export const CATALOGO_CITAS: ServicioCita[] = [
     nombre: 'Consulta urgencia',
     grupo: 'Consultas',
     especies: [...PERRO_GATO],
+    requiereConfirmacion: true,
     duracionMinutos: 30,
     precioCLP: 25000,
     nota:
@@ -130,8 +120,7 @@ export const CATALOGO_CITAS: ServicioCita[] = [
     grupo: 'Consultas',
     especies: [...PERRO_GATO],
     duracionMinutos: 20,
-    precioCLP: 10000,
-    veterinarioIds: [2]
+    precioCLP: 10000
   },
 
   {
@@ -140,8 +129,7 @@ export const CATALOGO_CITAS: ServicioCita[] = [
     grupo: 'Consultas',
     especies: ['Ave', 'Conejo'],
     duracionMinutos: 30,
-    precioCLP: 18000,
-    veterinarioIds: [3]
+    precioCLP: 18000
   },
 
   {
@@ -166,8 +154,7 @@ export const CATALOGO_CITAS: ServicioCita[] = [
     grupo: 'Vacunación',
     especies: ['Perro'],
     duracionMinutos: 10,
-    precioCLP: 12000,
-    veterinarioIds: [3]
+    precioCLP: 12000
   },
 
   {
@@ -176,8 +163,7 @@ export const CATALOGO_CITAS: ServicioCita[] = [
     grupo: 'Vacunación',
     especies: ['Perro'],
     duracionMinutos: 10,
-    precioCLP: 18000,
-    veterinarioIds: [3]
+    precioCLP: 18000
   },
 
   {
@@ -186,8 +172,7 @@ export const CATALOGO_CITAS: ServicioCita[] = [
     grupo: 'Vacunación',
     especies: ['Gato'],
     duracionMinutos: 10,
-    precioCLP: 15000,
-    veterinarioIds: [3]
+    precioCLP: 15000
   },
 
   {
@@ -196,8 +181,7 @@ export const CATALOGO_CITAS: ServicioCita[] = [
     grupo: 'Vacunación',
     especies: ['Gato'],
     duracionMinutos: 10,
-    precioCLP: 17000,
-    veterinarioIds: [3]
+    precioCLP: 17000
   },
 
   {
@@ -206,8 +190,7 @@ export const CATALOGO_CITAS: ServicioCita[] = [
     grupo: 'Vacunación',
     especies: ['Perro'],
     duracionMinutos: 10,
-    precioCLP: 14000,
-    veterinarioIds: [3]
+    precioCLP: 14000
   },
 
   {
@@ -216,8 +199,7 @@ export const CATALOGO_CITAS: ServicioCita[] = [
     grupo: 'Vacunación',
     especies: ['Gato'],
     duracionMinutos: 10,
-    precioCLP: 12000,
-    veterinarioIds: [3]
+    precioCLP: 12000
   },
 
 
@@ -231,8 +213,7 @@ export const CATALOGO_CITAS: ServicioCita[] = [
     grupo: 'Cirugía',
     especies: ['Perro'],
     duracionMinutos: 90,
-    precioCLP: 80000,
-    veterinarioIds: [2]
+    precioCLP: 80000
   },
 
   {
@@ -241,8 +222,7 @@ export const CATALOGO_CITAS: ServicioCita[] = [
     grupo: 'Cirugía',
     especies: ['Perro'],
     duracionMinutos: 60,
-    precioCLP: 60000,
-    veterinarioIds: [2]
+    precioCLP: 60000
   },
 
   {
@@ -251,8 +231,7 @@ export const CATALOGO_CITAS: ServicioCita[] = [
     grupo: 'Cirugía',
     especies: ['Gato'],
     duracionMinutos: 60,
-    precioCLP: 65000,
-    veterinarioIds: [2]
+    precioCLP: 65000
   },
 
   {
@@ -261,8 +240,7 @@ export const CATALOGO_CITAS: ServicioCita[] = [
     grupo: 'Cirugía',
     especies: ['Gato'],
     duracionMinutos: 45,
-    precioCLP: 50000,
-    veterinarioIds: [2]
+    precioCLP: 50000
   },
 
   {
@@ -272,7 +250,6 @@ export const CATALOGO_CITAS: ServicioCita[] = [
     especies: [...PERRO_GATO],
     duracionMinutos: 60,
     precioCLP: 120000,
-    veterinarioIds: [2],
     nota:
       'Precio referencial: puede variar según el tamaño. Requiere evaluación previa.'
   },
@@ -282,6 +259,7 @@ export const CATALOGO_CITAS: ServicioCita[] = [
     nombre: 'Cesárea de urgencia',
     grupo: 'Cirugía',
     especies: [...PERRO_GATO],
+    requiereConfirmacion: true,
     duracionMinutos: 120,
     precioCLP: 180000,
     nota:
@@ -299,8 +277,7 @@ export const CATALOGO_CITAS: ServicioCita[] = [
     grupo: 'Desparasitación',
     especies: ['Perro'],
     duracionMinutos: 5,
-    precioCLP: 8000,
-    veterinarioIds: [3]
+    precioCLP: 8000
   },
 
   {
@@ -309,8 +286,7 @@ export const CATALOGO_CITAS: ServicioCita[] = [
     grupo: 'Desparasitación',
     especies: ['Perro'],
     duracionMinutos: 5,
-    precioCLP: 9500,
-    veterinarioIds: [3]
+    precioCLP: 9500
   },
 
   {
@@ -319,8 +295,7 @@ export const CATALOGO_CITAS: ServicioCita[] = [
     grupo: 'Desparasitación',
     especies: ['Perro'],
     duracionMinutos: 5,
-    precioCLP: 11000,
-    veterinarioIds: [3]
+    precioCLP: 11000
   },
 
   {
@@ -329,8 +304,7 @@ export const CATALOGO_CITAS: ServicioCita[] = [
     grupo: 'Desparasitación',
     especies: ['Gato'],
     duracionMinutos: 5,
-    precioCLP: 8000,
-    veterinarioIds: [3]
+    precioCLP: 8000
   },
 
   {
@@ -339,8 +313,7 @@ export const CATALOGO_CITAS: ServicioCita[] = [
     grupo: 'Desparasitación',
     especies: [...PERRO_GATO],
     duracionMinutos: 5,
-    precioCLP: 7500,
-    veterinarioIds: [3]
+    precioCLP: 7500
   },
 
 
@@ -432,6 +405,7 @@ export const CATALOGO_CITAS: ServicioCita[] = [
     nombre: 'Hospitalización (por día)',
     grupo: 'Otros',
     especies: [...PERRO_GATO],
+    requiereConfirmacion: true,
     duracionMinutos: 1440,
     precioCLP: 30000,
     nota:
@@ -455,7 +429,7 @@ export function formatearPrecioCLP(
 
 /* =========================================================
    5. FORMATEAR DURACIÓN DEL SERVICIO
-  ================= */
+========================================================= */
 
 export function formatearDuracionServicio(
   minutos: number
@@ -541,12 +515,6 @@ export function serviciosPorEspecie(
 
 /* =========================================================
    8. BUSCAR SERVICIO POR NOMBRE
-
-   Devuelve todos sus datos:
-   - Precio.
-   - Duración.
-   - Categoría.
-   - Veterinarios.
 ========================================================= */
 
 export function obtenerServicioCita(
@@ -627,7 +595,7 @@ export function veterinariosPorServicio(
   const especieVeterinario =
     especiesVeterinarios[especie]
 
-  /* Obtener médicos disponibles. */
+  /* Obtener veterinarios cargados desde la API. */
 
   const veterinarios = listarVeterinarios()
 
@@ -638,26 +606,14 @@ export function veterinariosPorServicio(
     const esMedico =
       veterinario.cargo === 'Médico veterinario'
 
-    /* Debe atender la especie. */
+    /* Debe atender la especie seleccionada. */
 
     const atiendeEspecie =
       veterinario.especies.includes(
         especieVeterinario
       )
 
-    /* Debe realizar el servicio solicitado. */
-
-    const realizaServicio =
-      !servicio.veterinarioIds ||
-      servicio.veterinarioIds.includes(
-        veterinario.id
-      )
-
-    return (
-      esMedico &&
-      atiendeEspecie &&
-      realizaServicio
-    )
+    return esMedico && atiendeEspecie
   })
 }
 
@@ -697,6 +653,6 @@ export function profesionalPorConfirmar(
 
   return Boolean(
     servicio &&
-    !servicio.veterinarioIds
+    servicio.requiereConfirmacion
   )
 }

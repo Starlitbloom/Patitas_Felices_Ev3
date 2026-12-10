@@ -25,7 +25,8 @@ import {
 } from '../../services/citasService'
 
 import {
-  solicitarCitaApi
+  solicitarCitaApi,
+  consultarHorariosOcupadosApi
 } from '../../services/citasApiService'
 
 import {
@@ -219,10 +220,11 @@ function atiendeDia(
 
 function atiendeHora(
   medico: Veterinario | null,
-  hora: string
+  hora: string,
+  duracionMinutos: number = 30
 ): boolean {
 
-  if (!medico || !hora) {
+  if (!medico || !hora || duracionMinutos <= 0) {
     return false
   }
 
@@ -230,13 +232,73 @@ function atiendeHora(
     /^(\d{2}:\d{2})\s*-\s*(\d{2}:\d{2})$/
   )
 
-  return Boolean(
-    rango &&
-    hora >= rango[1] &&
-    hora < rango[2]
+  if (!rango) {
+    return false
+  }
+
+  const inicio = convertirHoraAMinutos(hora)
+
+  const apertura = convertirHoraAMinutos(rango[1])
+
+  const cierre = convertirHoraAMinutos(rango[2])
+
+  const fin = inicio + duracionMinutos
+
+  return (
+    inicio >= apertura &&
+    fin <= cierre
   )
 }
+/* =====================================================
+   CONVERTIR HORAS A MINUTOS
+===================================================== */
 
+function convertirHoraAMinutos(
+  hora: string
+): number {
+
+  const [horas, minutos] =
+    hora.split(':').map(Number)
+
+  return horas * 60 + minutos
+}
+
+
+/* =====================================================
+   COMPROBAR SUPERPOSICIÓN DE CITAS
+===================================================== */
+
+function horarioSinConflictos(
+  hora: string,
+  duracionMinutos: number,
+  horariosOcupados: string[]
+): boolean {
+
+  if (!hora || duracionMinutos <= 0) {
+    return false
+  }
+
+  const inicio = convertirHoraAMinutos(hora)
+
+  const fin = inicio + duracionMinutos
+
+  if (!Number.isFinite(inicio) || inicio < 0 || fin > 1440) {
+    return false
+  }
+
+  return !horariosOcupados.some(
+    (horaOcupada) => {
+
+      const minutoOcupado =
+        convertirHoraAMinutos(horaOcupada)
+
+      return (
+        minutoOcupado >= inicio &&
+        minutoOcupado < fin
+      )
+    }
+  )
+}
 
 /* =========================================================
    8. EVITAR CITAS EN HORAS PASADAS
@@ -538,14 +600,6 @@ if (
         return 'No puedes solicitar una fecha anterior a hoy.'
       }
 
-      if (
-        [0, 6].includes(
-          fecha.getDay()
-        )
-      ) {
-        return 'Selecciona un día de lunes a viernes.'
-      }
-
       if (!medico) {
         return 'Primero selecciona un veterinario.'
       }
@@ -579,9 +633,10 @@ if (
           datos.fecha
         ) ||
         !atiendeHora(
-          medico,
-          datos.hora
-        )
+         medico,
+         datos.hora,
+         obtenerServicioCita(datos.servicio)?.duracionMinutos ?? 30
+      )
       ) {
         return 'El veterinario no atiende en ese día y horario.'
       }
@@ -596,12 +651,14 @@ if (
       }
 
       if (
-        ocupadas.includes(
-          datos.hora
-        )
-      ) {
-        return 'Ese horario ya está ocupado para este veterinario.'
-      }
+       !horarioSinConflictos(
+        datos.hora,
+        obtenerServicioCita(datos.servicio)?.duracionMinutos ?? 30,
+        ocupadas
+     )
+  ) {
+     return 'Ese horario ya está ocupado para este veterinario.'
+  }
 
       return ''
     }
@@ -924,14 +981,13 @@ function cambiarModoReserva(
   modo: 'nueva' | 'registrada'
 ) {
 
-  if (enviada || modo === modoReserva) return
+  if (enviada || enviando || modo === modoReserva) return
 
-  setModoReserva(modo)
-  setMascotaSeleccionadaId('')
-  setPreferencia(null)
-  setErrores({})
-  setVisitados([])
-  setErrorGeneral('')
+ setModoReserva(modo)
+ setMascotaSeleccionadaId('')
+ setErrores({})
+ setVisitados([])
+ setErrorGeneral('')
 
   setDatos({
     nombreDueno:
@@ -962,7 +1018,7 @@ function cambiarModoReserva(
 
 function elegirMascotaRegistrada(idMascota: string) {
 
-  if (enviada) return
+ if (enviada || enviando) return
 
   const seleccionada = mascotasRegistradas.find(
     (mascota) => mascota.id === idMascota
@@ -1092,6 +1148,9 @@ function elegirMascotaRegistrada(idMascota: string) {
       datos.servicio
     )
 
+  const duracionCita =
+  servicioActual?.duracionMinutos ?? 30
+
   const confirmarProfesional =
     profesionalPorConfirmar(
       datos.servicio
@@ -1119,12 +1178,26 @@ const medico =
         (veterinario) =>
           veterinario.id === datos.veterinarioId
       ) ?? null
+/* =====================================================
+   HORARIOS OCUPADOS DESDE MYSQL
+===================================================== */
 
+const [horariosPorVeterinario, setHorariosPorVeterinario] =
+  useState<Record<number, string[]>>({})
 
-  
-// La ocupación confirmada debe obtenerse de cita-service; la API actual
-// no publica disponibilidad. De momento solo se ofrecen horas de jornada.
-const ocupadas: string[] = []
+const [cargandoHorarios, setCargandoHorarios] =
+  useState(false)
+
+const [errorHorarios, setErrorHorarios] =
+  useState('')
+
+const [consultaHorarios, setConsultaHorarios] =
+  useState('')
+
+const ocupadas =
+  datos.veterinarioId !== null
+    ? horariosPorVeterinario[datos.veterinarioId] ?? []
+    : []
 
 /* =========================================
    HORARIOS PARA MASCOTAS REGISTRADAS
@@ -1175,7 +1248,155 @@ const profesionalesParaFecha =
     : medico
       ? [medico]
       : []
+/* =====================================================
+   CONSULTAR HORARIOS OCUPADOS DESDE MYSQL
+===================================================== */
 
+const idsProfesionales = profesionalesParaFecha
+  .map((veterinario) => veterinario.id)
+  .sort((a, b) => a - b)
+  .join(',')
+
+const claveHorarios =
+  `${datos.fecha}|${idsProfesionales}`
+
+const horariosActualizados =
+  Boolean(datos.fecha && idsProfesionales) &&
+  consultaHorarios === claveHorarios &&
+  !cargandoHorarios &&
+  !errorHorarios
+
+useEffect(() => {
+
+  let activo = true
+
+  setHorariosPorVeterinario({})
+  setErrorHorarios('')
+  setConsultaHorarios('')
+
+  if (!datos.fecha || !idsProfesionales) {
+    setCargandoHorarios(false)
+    return
+  }
+
+  setCargandoHorarios(true)
+
+  async function cargarHorarios() {
+
+    try {
+
+      const ids = idsProfesionales
+        .split(',')
+        .map(Number)
+
+      const resultados = await Promise.all(
+        ids.map(async (id) => {
+
+          const horarios =
+            await consultarHorariosOcupadosApi(
+              id,
+              datos.fecha
+            )
+
+          return [id, horarios] as const
+
+        })
+      )
+
+      if (!activo) return
+
+      setHorariosPorVeterinario(
+        Object.fromEntries(resultados)
+     )
+
+     setConsultaHorarios(
+       `${datos.fecha}|${idsProfesionales}`
+     )
+
+    } catch {
+
+      if (!activo) return
+
+      setHorariosPorVeterinario({})
+
+      setErrorHorarios(
+        'No se pudo consultar la disponibilidad de los veterinarios. Intenta nuevamente.'
+      )
+
+    } finally {
+
+      if (activo) {
+        setCargandoHorarios(false)
+      }
+
+    }
+
+  }
+
+  void cargarHorarios()
+
+  return () => {
+    activo = false
+  }
+
+}, [datos.fecha, idsProfesionales])
+/* =====================================================
+   VALIDAR HORA PRESELECCIONADA DESDE LA AGENDA
+===================================================== */
+
+useEffect(() => {
+
+  if (
+    !horariosActualizados ||
+    !datos.hora ||
+    !medico ||
+    enviada ||
+    enviando
+  ) {
+    return
+  }
+
+  const horarios =
+    horariosPorVeterinario[medico.id]
+
+  if (horarios === undefined) return
+
+  const disponible =
+    atiendeDia(medico, datos.fecha) &&
+    atiendeHora(medico, datos.hora, duracionCita) &&
+    esFutura(datos.fecha, datos.hora) &&
+    horarioSinConflictos(
+      datos.hora,
+      duracionCita,
+      horarios
+    )
+
+  if (!disponible) {
+
+    setDatos((anterior) => ({
+      ...anterior,
+      hora: ''
+    }))
+
+    setPreferencia(null)
+
+    setErrores((anterior) => ({
+      ...anterior,
+      hora: 'El horario seleccionado no está disponible para este servicio. Elige otra hora.'
+    }))
+
+  }
+
+}, [
+  horariosActualizados,
+  horariosPorVeterinario,
+  medico,
+  datos.fecha,
+  datos.hora,
+  duracionCita,
+  enviada,
+  enviando
+])
 /* =========================================
    FECHAS SEGÚN DÍAS DE ATENCIÓN
 ========================================= */
@@ -1208,7 +1429,7 @@ const fechasParaElegir = Array.from(
       atiendeDia(veterinario, valor) &&
       HORARIOS_CITAS.some(
         (hora) =>
-          atiendeHora(veterinario, hora) &&
+          atiendeHora(veterinario, hora, duracionCita) &&
           esFutura(valor, hora)
       )
   )
@@ -1226,12 +1447,20 @@ const fechasParaElegir = Array.from(
 ========================================= */
 
 const horasDisponiblesRegistrada =
-  modoReserva === 'registrada' && datos.fecha
+  modoReserva === 'registrada' &&
+  datos.fecha &&
+  horariosActualizados
     ? HORARIOS_CITAS.filter((hora) =>
         esFutura(datos.fecha, hora) &&
         medicosCompatibles.some((veterinario) =>
           atiendeDia(veterinario, datos.fecha) &&
-          atiendeHora(veterinario, hora)
+          atiendeHora(veterinario, hora, duracionCita) &&
+          horariosPorVeterinario[veterinario.id] !== undefined &&
+          horarioSinConflictos(
+            hora,
+            duracionCita,
+            horariosPorVeterinario[veterinario.id]
+          )
         )
       )
     : []
@@ -1249,7 +1478,12 @@ const horasDisponiblesRegistrada =
     setErrorGeneral('')
 
     
-      const nuevasOcupadas: string[] = []
+      const nuevasOcupadas: string[] =
+       horariosActualizados &&
+       nuevos.fecha === datos.fecha &&
+       nuevos.veterinarioId !== null
+       ? horariosPorVeterinario[nuevos.veterinarioId] ?? []
+       : []
 
     setErrores((anterior) => {
 
@@ -1291,7 +1525,12 @@ const horasDisponiblesRegistrada =
     ]
 
      
-    const ocupadasAgenda: string[] = []
+    const ocupadasAgenda: string[] =
+     horariosActualizados &&
+     nuevos.fecha === datos.fecha &&
+     nuevos.veterinarioId !== null
+      ? horariosPorVeterinario[nuevos.veterinarioId] ?? []
+      : []
 
     setVisitados((anteriores) => [
 
@@ -1337,9 +1576,9 @@ const horasDisponiblesRegistrada =
     >
   ) {
 
-    if (enviada) {
-      return
-    }
+    if (enviada || enviando) {
+  return
+}
 
     const campo =
       evento.target.name as Campo
@@ -1471,32 +1710,52 @@ let elegido: Veterinario | undefined =
     (vet) => vet.id === datos.veterinarioId
   ) ?? medicosDelDia[0]
 
-  if (campo === 'hora' && nuevos.hora) {
+ if (campo === 'hora' && nuevos.hora) {
 
-    elegido = medicosDelDia.find((vet) =>
+  const duracion =
+    obtenerServicioCita(nuevos.servicio)
+      ?.duracionMinutos ?? 30
 
-      atiendeHora(vet, nuevos.hora) &&
+  const disponibles = medicosDelDia.filter((vet) =>
 
-      esFutura(nuevos.fecha, nuevos.hora) &&
+    horariosActualizados &&
 
-     
-     atiendeDia(vet, nuevos.fecha)
+    horariosPorVeterinario[vet.id] !== undefined &&
 
+    atiendeDia(vet, nuevos.fecha) &&
 
+    atiendeHora(vet, nuevos.hora, duracion) &&
+
+    esFutura(nuevos.fecha, nuevos.hora) &&
+
+    horarioSinConflictos(
+      nuevos.hora,
+      duracion,
+      horariosPorVeterinario[vet.id]
     )
-  }
+
+  )
+
+    elegido =
+    disponibles.find(
+      (vet) => vet.id === preferencia?.veterinarioId
+    ) ??
+    disponibles.find(
+      (vet) => vet.id === datos.veterinarioId
+    ) ??
+    disponibles[0]
+}
 
   nuevos.veterinarioId = elegido?.id ?? null
 }
 
+  actualizar(nuevos)
+}
 
-    actualizar(nuevos)
-  }
 
-
-  /* =====================================================
-     20. INFORMACIÓN DE LA HORA PRESELECCIONADA
-  ===================================================== */
+/* =====================================================
+   20. INFORMACIÓN DE LA HORA PRESELECCIONADA
+===================================================== */
 
   const medicoPreferido = preferencia
     ? veterinariosApi.find((v) => v.id === preferencia.veterinarioId) ?? null
@@ -1521,9 +1780,9 @@ let elegido: Veterinario | undefined =
     id: number
   ) {
 
-    if (enviada) {
-      return
-    }
+   if (enviada || enviando) {
+  return
+}
 
     const nuevos: DatosCita = {
 
@@ -1571,10 +1830,9 @@ let elegido: Veterinario | undefined =
     campo: Campo
   ) {
 
-    if (enviada) {
-      return
-    }
-
+   if (enviada || enviando) {
+  return
+}
     setVisitados((anteriores) =>
 
       anteriores.includes(campo)
@@ -1628,7 +1886,11 @@ let elegido: Veterinario | undefined =
 
     evento.preventDefault()
 
-    if (enviada || enviando) {
+    if (
+       enviada ||
+       enviando ||
+       !horariosActualizados
+    ) {
       return
     }
 
@@ -1660,7 +1922,7 @@ if (modoReserva === 'registrada' && !datos.telefono.trim()) {
     /* Consultar disponibilidad actualizada. */
 
     
-     const actuales: string[] = []
+     const actuales: string[] = ocupadas
 
     /* Validar todos los campos. */
 
@@ -1755,8 +2017,45 @@ for (const campo of camposValidar) {
 
     setEnviando(true)
 
-    try {
-      await solicitarCitaApi({
+try {
+
+  /* Consultar nuevamente la disponibilidad real. */
+
+  const horariosActualizados =
+    await consultarHorariosOcupadosApi(
+      medico.id,
+      datos.fecha
+    )
+
+  if (
+    !horarioSinConflictos(
+      datos.hora,
+      duracionCita,
+      horariosActualizados
+    )
+  ) {
+
+    setHorariosPorVeterinario((anteriores) => ({
+      ...anteriores,
+      [medico.id]: horariosActualizados
+    }))
+
+    setErrores((anteriores) => ({
+      ...anteriores,
+      hora: 'Este horario acaba de ser ocupado. Selecciona otra hora.'
+    }))
+
+   setErrorGeneral(
+  'El veterinario ya no está disponible en ese horario.'
+)
+
+ setEnviando(false)
+
+ return
+    
+}
+
+  await solicitarCitaApi({
         dueno: datos.nombreDueno.trim(),
         propietario: datos.nombreDueno.trim(),
         correo: datos.correo.trim(),
@@ -1781,11 +2080,9 @@ for (const campo of camposValidar) {
           [campo]: error.message,
         }))
       }
-      return
-    } finally {
-      setEnviando(false)
+     setEnviando(false)
+     return
     }
-
 /* ==============================================
    COMPROBAR SI LA CITA SE GUARDÓ
 ============================================== */
@@ -1848,6 +2145,7 @@ setErrores({})
 setErrorGeneral(avisoMascota)
 
 setEnviada(true)
+setEnviando(false)
   }
 
   /* =====================================================
@@ -2916,11 +3214,17 @@ setEnviada(true)
         return Boolean(
           medico &&
           datos.fecha &&
+          horariosActualizados &&
+          horariosPorVeterinario[medico.id] !== undefined &&
           atiendeDia(medico, datos.fecha) &&
-          atiendeHora(medico, hora) &&
+          atiendeHora(medico, hora, duracionCita) &&
           esFutura(datos.fecha, hora) &&
-          !ocupadas.includes(hora)
+          horarioSinConflictos(
+          hora,
+          duracionCita,
+          ocupadas
         )
+      )
       })
       .map((hora) => (
 
@@ -2938,6 +3242,20 @@ setEnviada(true)
   {errorDe('hora')}
   <small>La hora se confirmará al registrar la solicitud.</small>
 
+{cargandoHorarios && (
+  <small role="status">
+    Consultando horarios disponibles...
+  </small>
+)}
+
+{errorHorarios && (
+  <small
+    className="mensaje-error"
+    role="alert"
+  >
+    {errorHorarios}
+  </small>
+)}
 </div>
 
 </div>
@@ -3252,14 +3570,29 @@ setEnviada(true)
               <button
                 type="submit"
                 className="boton-solicitar-cita"
-                disabled={enviada || enviando}
+                disabled={
+                  enviada ||
+                  enviando ||
+                  cargandoVeterinarios ||
+                  Boolean(errorVeterinarios) ||
+                  veterinariosApi.length === 0 ||
+                  cargandoHorarios ||
+                  Boolean(errorHorarios) ||
+                  !horariosActualizados
+                }
               >
 
                 {enviada
-  ? 'Solicitud enviada ✓'
-  : enviando
-    ? 'Guardando en MySQL...'
-    : 'Solicitar cita →'}
+                  ? 'Solicitud enviada ✓'
+                  : enviando
+                    ? 'Guardando en MySQL...'
+                    : cargandoVeterinarios
+                      ? 'Cargando veterinarios...'
+                      : errorVeterinarios
+                        ? 'Veterinarios no disponibles'
+                        : veterinariosApi.length === 0
+                         ? 'No hay veterinarios registrados'
+                         : 'Solicitar cita →'}
 
               </button>
 

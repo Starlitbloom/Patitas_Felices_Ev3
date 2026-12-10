@@ -23,7 +23,7 @@
 ========================================================= */
 
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams, useNavigate } from 'react-router-dom'
 
 import type { Veterinario } from '../types/veterinario'
 
@@ -32,6 +32,16 @@ import {
 } from '../services/veterinariosService'
 
 import { mensajeDeError } from '../services/api'
+import {
+  consultarHorariosOcupadosApi
+} from '../services/citasApiService'
+
+import {
+  fechaLocalHoy,
+  HORARIOS_CITAS
+} from '../services/citasService'
+
+import { useAuth } from '../context/AuthContext'
 
 import { Boton } from '../componentes/atomos/Boton'
 import { EnlaceBoton } from '../componentes/atomos/EnlaceBoton'
@@ -47,6 +57,7 @@ export default function DetalleVeterinarioPage() {
   // Obtener el ID desde la dirección de la página.
   // Ejemplo: /equipo/2
   const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
 
   // Datos del veterinario obtenidos desde MySQL.
   const [veterinario, setVeterinario] =
@@ -61,6 +72,28 @@ export default function DetalleVeterinarioPage() {
 
   // Permite volver a consultar el backend.
   const [reintento, setReintento] = useState(0)
+
+
+/* =====================================================
+   ESTADOS DE LA AGENDA DEL VETERINARIO
+===================================================== */
+
+const { usuario } = useAuth()
+
+const [fechaAgenda, setFechaAgenda] =
+  useState(fechaLocalHoy())
+
+const [horasOcupadas, setHorasOcupadas] =
+  useState<string[]>([])
+
+const [cargandoAgenda, setCargandoAgenda] =
+  useState(false)
+
+const [errorAgenda, setErrorAgenda] =
+  useState('')
+
+const [consultaAgenda, setConsultaAgenda] =
+  useState('')
 
 
   /* =====================================================
@@ -133,7 +166,77 @@ export default function DetalleVeterinarioPage() {
 
   }, [id, reintento])
 
+/* =====================================================
+   CONSULTAR DISPONIBILIDAD REAL DEL VETERINARIO
+===================================================== */
 
+const veterinarioAgendaId = veterinario?.id
+
+const claveAgenda =
+  `${veterinarioAgendaId}|${fechaAgenda}`
+
+useEffect(() => {
+
+  let activo = true
+
+  setHorasOcupadas([])
+  setErrorAgenda('')
+  setConsultaAgenda('')
+
+  if (!veterinarioAgendaId || !fechaAgenda || !usuario) {
+    setCargandoAgenda(false)
+    return
+  }
+
+  const idProfesional = veterinarioAgendaId
+
+  setCargandoAgenda(true)
+
+  async function cargarAgenda() {
+
+    try {
+
+      const horarios =
+        await consultarHorariosOcupadosApi(
+          idProfesional,
+          fechaAgenda
+        )
+
+      if (!activo) return
+
+      setHorasOcupadas(horarios)
+
+      setConsultaAgenda(
+        `${idProfesional}|${fechaAgenda}`
+      )
+
+    } catch (errorCapturado) {
+
+      if (!activo) return
+
+      setHorasOcupadas([])
+
+      setErrorAgenda(
+        mensajeDeError(errorCapturado)
+      )
+
+    } finally {
+
+      if (activo) {
+        setCargandoAgenda(false)
+      }
+
+    }
+
+  }
+
+  void cargarAgenda()
+
+  return () => {
+    activo = false
+  }
+
+}, [veterinarioAgendaId, fechaAgenda, usuario])
   /* =====================================================
      2. IR AL HORARIO DE ATENCIÓN
 
@@ -267,7 +370,106 @@ export default function DetalleVeterinarioPage() {
 
   // Solamente los médicos atienden citas.
   const esMedico = cargo === 'Médico veterinario'
+/* =====================================================
+   CALCULAR HORARIOS DE ATENCIÓN
+===================================================== */
 
+const diasSemana = [
+  'domingo',
+  'lunes',
+  'martes',
+  'miércoles',
+  'jueves',
+  'viernes',
+  'sábado'
+]
+
+const fechaSeleccionada =
+  new Date(`${fechaAgenda}T00:00:00`)
+
+const diaSeleccionado =
+  diasSemana[fechaSeleccionada.getDay()]
+
+const atiendeEseDia = dias.some(
+  (dia) => dia.toLowerCase().trim() === diaSeleccionado
+)
+
+const rangoHorario = horario.match(
+  /^(\d{2}:\d{2})\s*-\s*(\d{2}:\d{2})$/
+)
+
+const agendaActualizada =
+  consultaAgenda === claveAgenda &&
+  !cargandoAgenda &&
+  !errorAgenda
+
+function horaEnMinutos(hora: string): number {
+
+  const [h, m] = hora.split(':').map(Number)
+
+  return h * 60 + m
+}
+
+const horariosDelDia =
+  atiendeEseDia && rangoHorario
+    ? HORARIOS_CITAS.filter((hora) =>
+
+        horaEnMinutos(hora) >=
+          horaEnMinutos(rangoHorario[1]) &&
+
+        horaEnMinutos(hora) + 30 <=
+          horaEnMinutos(rangoHorario[2]) &&
+
+        new Date(`${fechaAgenda}T${hora}:00`) >
+          new Date()
+
+      )
+    : []
+
+function horarioDisponible(hora: string): boolean {
+
+  if (!agendaActualizada) return false
+
+  const inicio = horaEnMinutos(hora)
+
+  const fin = inicio + 30
+
+  return !horasOcupadas.some((ocupada) => {
+
+    const minuto = horaEnMinutos(ocupada)
+
+    return minuto >= inicio && minuto < fin
+
+  })
+}
+/* =====================================================
+   RESERVAR CITA DESDE LA AGENDA
+===================================================== */
+
+function reservarHorario(hora: string) {
+
+  if (!usuario || !veterinario) {
+    return
+  }
+
+  if (!horarioDisponible(hora)) {
+    return
+  }
+
+  const parametros = new URLSearchParams({
+
+    veterinario: String(veterinario.id),
+
+    fecha: fechaAgenda,
+
+    hora: hora
+
+  })
+
+  navigate(
+    `/solicitar-cita?${parametros.toString()}`
+  )
+}
 
   /* =====================================================
      7. INTERFAZ DEL PERFIL
@@ -404,66 +606,207 @@ export default function DetalleVeterinarioPage() {
 
         </article>
 
+  {/* =================================================
+   8. AGENDA DEL PROFESIONAL
 
-        {/* =================================================
-           8. HORARIOS DEL PROFESIONAL
+   Los días y horarios provienen de veterinario-service.
 
-           Los días y horas provienen de MySQL.
+   La disponibilidad se consulta mediante cita-service
+   utilizando las reservas almacenadas en MySQL.
 
-           Todavía no mostramos bloques disponibles
-           porque la agenda de la EP2 consulta
-           reservas locales del navegador.
+   Los horarios disponibles permiten acceder al
+   formulario de solicitud de citas.
+================================================= */}
 
-           Más adelante conectaremos la disponibilidad
-           real mediante cita-service.
-        ================================================= */}
+       {esMedico && (
 
-        {esMedico && (
+  <section
+    className="agenda"
+    aria-labelledby="agenda-titulo"
+  >
 
-          <section
-            className="agenda"
-            aria-labelledby="agenda-titulo"
-          >
+    <div className="agenda-cabecera">
 
-            <div className="agenda-cabecera">
+      <div>
 
-              <div>
+        <h2 id="agenda-titulo">
+          Agenda del veterinario
+        </h2>
 
-                <h2 id="agenda-titulo">
-                  Horario de atención
-                </h2>
+        <p className="agenda-resumen">
 
-                <p className="agenda-resumen">
+          {nombre} atiende los días{' '}
 
-                  {nombre} atiende los días{' '}
+          {dias.length > 0
+            ? dias.join(', ')
+            : 'pendientes de confirmar'}.
 
-                  {dias.length > 0
-                    ? dias.join(', ')
-                    : 'pendientes de confirmar'}.
+        </p>
 
-                </p>
+        <p>
+          <strong>Horario:</strong>{' '}
+          {horario} hrs.
+        </p>
 
-                <p>
-                  <strong>Horario:</strong>{' '}
-                  {horario} hrs.
-                </p>
+      </div>
 
-                <p>
+    </div>
 
-                  La disponibilidad de citas en línea
-                  se está integrando con el sistema
-                  de reservas de la clínica.
+    {!usuario ? (
 
-                </p>
+      <div className="text-center mt-4">
 
-              </div>
+        <p>
+          Inicia sesión para consultar los horarios
+          disponibles del veterinario.
+        </p>
 
-            </div>
+      </div>
 
-          </section>
+    ) : (
+
+      <>
+
+        <div className="mt-4 mb-4">
+
+          <label htmlFor="fecha-agenda">
+            <strong>Selecciona una fecha:</strong>
+          </label>
+
+          <input
+            id="fecha-agenda"
+            type="date"
+            className="form-control mt-2"
+            min={fechaLocalHoy()}
+            value={fechaAgenda}
+            onChange={(evento) =>
+              setFechaAgenda(evento.target.value)
+            }
+          />
+
+        </div>
+
+        {cargandoAgenda && (
+
+          <p role="status">
+            Consultando disponibilidad...
+          </p>
 
         )}
 
+        {errorAgenda && (
+
+          <p
+            className="text-danger"
+            role="alert"
+          >
+            {errorAgenda}
+          </p>
+
+        )}
+
+        {agendaActualizada && (
+
+          <>
+
+            {!atiendeEseDia ? (
+
+              <p className="text-center">
+
+                El veterinario no atiende
+                durante el día seleccionado.
+
+              </p>
+
+            ) : horariosDelDia.length === 0 ? (
+
+              <p className="text-center">
+
+                No quedan horarios de atención
+                para esta fecha.
+
+              </p>
+
+            ) : (
+
+              <div className="row g-3">
+
+                {horariosDelDia.map((hora) => {
+
+                  const disponible =
+                    horarioDisponible(hora)
+
+                  return (
+
+                   <div
+  key={hora}
+  className="col-6 col-md-3"
+>
+
+  <button
+    type="button"
+    disabled={!disponible}
+    onClick={() => reservarHorario(hora)}
+    className={
+      `btn w-100 rounded p-3 text-center ${
+        disponible
+          ? 'btn-outline-success'
+          : 'btn-outline-danger'
+      }`
+    }
+  >
+
+    <strong>{hora} hrs.</strong>
+
+    <div>
+      {disponible
+        ? 'Reservar'
+        : 'Ocupado'}
+    </div>
+
+  </button>
+
+</div>
+                  )
+                })}
+
+              </div>
+
+            )}
+
+            <div className="mt-4">
+
+              <p className="text-success">
+                ● Disponible
+              </p>
+
+              <p className="text-danger">
+                ● Ocupado
+              </p>
+
+              <small>
+
+                Disponibilidad referencial para
+                consultas de 30 minutos.
+                El horario definitivo dependerá
+                del servicio seleccionado.
+
+              </small>
+
+            </div>
+
+          </>
+
+        )}
+
+      </>
+
+    )}
+
+  </section>
+
+)}
+      
       </div>
 
     </main>

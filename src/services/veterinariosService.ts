@@ -18,7 +18,7 @@
 
 import { ApiError, pedir } from './api'
 
-import { VETERINARIOS } from '../data/veterinarios'
+let cacheVeterinarios: Veterinario[] = []
 
 import type {
   Cargo,
@@ -178,7 +178,9 @@ export async function consultarVeterinariosApi():
     }
   )
 
-  return respuesta.map(adaptarVeterinario)
+  const profesionales = respuesta.map(adaptarVeterinario)
+  cacheVeterinarios = profesionales
+  return profesionales
 }
 
 
@@ -235,26 +237,16 @@ export async function consultarVeterinarioApiPorId(
  * pantallas que todavía no conectamos a MySQL.
  */
 export function listarVeterinarios(): Veterinario[] {
-
-  return VETERINARIOS
+  return [...cacheVeterinarios]
 }
 
-
-/**
- * Busca un veterinario en los datos simulados.
- *
- * Esta función se mantiene temporalmente hasta
- * actualizar las páginas que dependen de ella.
- */
 export function obtenerVeterinarioPorId(
   id: number
 ): Veterinario | null {
-
-  return VETERINARIOS.find(
+  return cacheVeterinarios.find(
     (veterinario) => veterinario.id === id
   ) ?? null
 }
-
 
 /* =========================================================
    8. FILTRAR VETERINARIOS

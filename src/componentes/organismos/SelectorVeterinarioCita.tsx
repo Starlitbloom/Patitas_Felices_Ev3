@@ -1,4 +1,3 @@
-
 /* =========================================================
    VETERINARIA PATITAS FELICES
 
@@ -29,8 +28,7 @@ import type { Veterinario } from '../../types/veterinario'
 import {
   obtenerEspecieCita,
   obtenerServicioCita,
-  profesionalPorConfirmar,
-  veterinariosPorServicio
+  profesionalPorConfirmar
 } from '../../services/catalogoCitasService'
 
 
@@ -58,7 +56,7 @@ interface Props {
 
   veterinarioId: number | null
 
-  veterinariosDisponibles?: Veterinario[]
+  veterinariosDisponibles: Veterinario[]
 
   onSeleccionar: (id: number) => void
 
@@ -153,16 +151,17 @@ const especiesEquipo = {
 } as const
 
 const veterinarios =
-  veterinariosDisponibles === undefined
-    ? veterinariosPorServicio(especie, servicio)
-    : veterinariosDisponibles.filter(
+  especie &&
+  servicioElegido &&
+  servicioElegido.especies.includes(especie)
+    ? (veterinariosDisponibles ?? []).filter(
         (veterinario) =>
           veterinario.cargo === 'Médico veterinario' &&
-          especie !== null &&
           veterinario.especies.includes(
             especiesEquipo[especie]
           )
       )
+    : []
 
 
 

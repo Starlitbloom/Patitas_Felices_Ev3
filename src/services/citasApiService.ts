@@ -168,3 +168,31 @@ export async function actualizarCitaApi(
     }
   )
 }
+
+/* =========================================================
+   9. CONSULTAR HORARIOS OCUPADOS DE UN VETERINARIO
+
+   GET /api/v1/citas/horarios-ocupados
+
+   Consulta las reservas pendientes y confirmadas
+   registradas en MySQL para un veterinario y fecha.
+
+   Considera la duración de cada cita para evitar
+   reservas en horarios superpuestos.
+========================================================= */
+
+export async function consultarHorariosOcupadosApi(
+  veterinarioId: number,
+  fecha: string
+): Promise<string[]> {
+
+  const parametros = new URLSearchParams({
+    veterinarioId: String(veterinarioId),
+    fecha: fecha,
+  })
+
+  return pedir<string[]>(
+    'cita',
+    `/citas/horarios-ocupados?${parametros.toString()}`
+  )
+}
