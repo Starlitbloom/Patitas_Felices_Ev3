@@ -22,7 +22,17 @@ import { Modal } from '../../componentes/organismos/Modal'
 import { ModalConfirmacion } from '../../componentes/organismos/ModalConfirmacion'
 import { Boton } from '../../componentes/atomos/Boton'
 
-const VACIA: DatosNovedad = { titulo: '', descripcion: '', imagenUrl: '', categoria: 'Consejos', activa: true }
+const VACIA: DatosNovedad = {
+  subtitulo: '',
+  parrafo1: '',
+  parrafo2: '',
+  consejo: '',
+  subtituloDos: '',
+  parrafo3: '',
+  recomendacion1: '',
+  recomendacion2: '',
+  recomendacion3: '',
+ titulo: '', descripcion: '', imagenUrl: '/img/consulta.png', categoria: 'Consejos', activa: true }
 
 /** Validaciones iguales a las del backend (Novedad.java). */
 function validar(datos: DatosNovedad): string | null {
@@ -78,6 +88,15 @@ export default function NovedadesAdminPage() {
       datos: {
         titulo: n.titulo,
         descripcion: n.descripcion,
+        subtitulo: n.subtitulo ?? '',
+        parrafo1: n.parrafo1 ?? '',
+        parrafo2: n.parrafo2 ?? '',
+        consejo: n.consejo ?? '',
+        subtituloDos: n.subtituloDos ?? '',
+        parrafo3: n.parrafo3 ?? '',
+        recomendacion1: n.recomendacion1 ?? '',
+        recomendacion2: n.recomendacion2 ?? '',
+        recomendacion3: n.recomendacion3 ?? '',
         imagenUrl: n.imagenUrl ?? '',
         categoria: (CATEGORIAS_NOVEDAD as readonly string[]).includes(n.categoria ?? '')
           ? (n.categoria as DatosNovedad['categoria'])
@@ -241,6 +260,15 @@ export default function NovedadesAdminPage() {
               onChange={(e) => cambiar('imagenUrl', e.target.value)}
             />
 
+                        <label htmlFor="novedad-subtitulo" className="admin-modal-seccion">Primer subtítulo</label><textarea id="novedad-subtitulo" value={editando.datos.subtitulo ?? ''} maxLength={150} onChange={(e) => cambiar('subtitulo', e.target.value)} />
+            <label htmlFor="novedad-parrafo1" className="admin-modal-seccion">Primer párrafo</label><textarea id="novedad-parrafo1" value={editando.datos.parrafo1 ?? ''} maxLength={3000} onChange={(e) => cambiar('parrafo1', e.target.value)} />
+            <label htmlFor="novedad-parrafo2" className="admin-modal-seccion">Segundo párrafo</label><textarea id="novedad-parrafo2" value={editando.datos.parrafo2 ?? ''} maxLength={3000} onChange={(e) => cambiar('parrafo2', e.target.value)} />
+            <label htmlFor="novedad-consejo" className="admin-modal-seccion">Consejo Patitas Felices</label><textarea id="novedad-consejo" value={editando.datos.consejo ?? ''} maxLength={1000} onChange={(e) => cambiar('consejo', e.target.value)} />
+            <label htmlFor="novedad-subtituloDos" className="admin-modal-seccion">Segundo subtítulo</label><textarea id="novedad-subtituloDos" value={editando.datos.subtituloDos ?? ''} maxLength={150} onChange={(e) => cambiar('subtituloDos', e.target.value)} />
+            <label htmlFor="novedad-parrafo3" className="admin-modal-seccion">Tercer párrafo</label><textarea id="novedad-parrafo3" value={editando.datos.parrafo3 ?? ''} maxLength={3000} onChange={(e) => cambiar('parrafo3', e.target.value)} />
+            <label htmlFor="novedad-recomendacion1" className="admin-modal-seccion">Primera recomendación</label><textarea id="novedad-recomendacion1" value={editando.datos.recomendacion1 ?? ''} maxLength={500} onChange={(e) => cambiar('recomendacion1', e.target.value)} />
+            <label htmlFor="novedad-recomendacion2" className="admin-modal-seccion">Segunda recomendación</label><textarea id="novedad-recomendacion2" value={editando.datos.recomendacion2 ?? ''} maxLength={500} onChange={(e) => cambiar('recomendacion2', e.target.value)} />
+            <label htmlFor="novedad-recomendacion3" className="admin-modal-seccion">Tercera recomendación</label><textarea id="novedad-recomendacion3" value={editando.datos.recomendacion3 ?? ''} maxLength={500} onChange={(e) => cambiar('recomendacion3', e.target.value)} />
             <label className="admin-novedad-check">
               <input
                 type="checkbox"

@@ -55,7 +55,20 @@ function DetalleNovedadPage() {
 
   // Las publicaciones originales tienen además un artículo extendido.
   const clave = novedad ? claveArticulo(novedad.titulo) : null
-  const detalle = clave ? DETALLES_NOVEDADES[clave] : undefined
+  const original = clave ? DETALLES_NOVEDADES[clave] : undefined
+  const detalle = novedad ? {
+    subtitulo: novedad.subtitulo || original?.subtitulo || "",
+    parrafo1: novedad.parrafo1 || original?.parrafo1 || "",
+    parrafo2: novedad.parrafo2 || original?.parrafo2 || "",
+    consejo: novedad.consejo || original?.consejo || "",
+    subtituloDos: novedad.subtituloDos || original?.subtituloDos || "",
+    parrafo3: novedad.parrafo3 || original?.parrafo3 || "",
+    recomendaciones: [
+      { texto: novedad.recomendacion1 || original?.recomendaciones[0]?.texto || "", icono: original?.recomendaciones[0]?.icono || "/img/icono-control.png" },
+      { texto: novedad.recomendacion2 || original?.recomendaciones[1]?.texto || "", icono: original?.recomendaciones[1]?.icono || "/img/icono-salud.png" },
+      { texto: novedad.recomendacion3 || original?.recomendaciones[2]?.texto || "", icono: original?.recomendaciones[2]?.icono || "/img/icono-anotar-dudas.png" },
+    ].filter((r) => r.texto.trim()),
+  } : undefined
 
   if (cargando) {
     return (
@@ -138,7 +151,7 @@ function DetalleNovedadPage() {
           CONTENIDO DEL ARTÍCULO
       ========================================= */}
 
-      {detalle && (
+      {detalle && (detalle.subtitulo || detalle.parrafo1 || detalle.parrafo2 || detalle.consejo || detalle.subtituloDos || detalle.parrafo3 || detalle.recomendaciones.length > 0) && (
       <section className="seccion-contenido-articulo">
         <div className="contenedor">
 
@@ -149,13 +162,13 @@ function DetalleNovedadPage() {
             </span>
 
             {/* Primer subtítulo */}
-            <h2>{detalle.subtitulo}</h2>
+            {detalle.subtitulo && <h2>{detalle.subtitulo}</h2>}
 
-            <p>{detalle.parrafo1}</p>
-            <p>{detalle.parrafo2}</p>
+            {detalle.parrafo1 && <p>{detalle.parrafo1}</p>}
+            {detalle.parrafo2 && <p>{detalle.parrafo2}</p>}
 
             {/* Consejo destacado */}
-            <div className="consejo-destacado">
+            {detalle.consejo && <div className="consejo-destacado">
 
               <div className="consejo-icono">
                 ♡
@@ -168,13 +181,13 @@ function DetalleNovedadPage() {
 
             </div>
 
-            {/* Segunda parte del artículo */}
-            <h2>{detalle.subtituloDos}</h2>
+            }{/* Segunda parte del artículo */}
+            {detalle.subtituloDos && <h2>{detalle.subtituloDos}</h2>}
 
-            <p>{detalle.parrafo3}</p>
+            {detalle.parrafo3 && <p>{detalle.parrafo3}</p>}
 
             {/* Tres recomendaciones */}
-            <div className="puntos-importantes">
+            {detalle.recomendaciones.length > 0 && <div className="puntos-importantes">
 
               <h3>Recuerda</h3>
 
@@ -194,7 +207,7 @@ function DetalleNovedadPage() {
 
             </div>
 
-          </article>
+          }</article>
 
         </div>
       </section>

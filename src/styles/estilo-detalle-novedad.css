@@ -494,3 +494,9 @@
     max-width: 230px;
   }
 }
+
+
+
+/* Imagen completa sin recortes */
+.seccion-imagen-articulo .imagen-articulo { height: auto !important; max-height: none !important; aspect-ratio: auto !important; display: flex !important; justify-content: center; align-items: center; background: #ffffff; }
+.seccion-imagen-articulo .imagen-articulo img { width: 100% !important; height: auto !important; max-height: 500px !important; aspect-ratio: auto !important; object-fit: contain !important; object-position: center !important; display: block; }

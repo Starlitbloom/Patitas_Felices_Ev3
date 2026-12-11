@@ -14,6 +14,15 @@ export type CategoriaNovedad = (typeof CATEGORIAS_NOVEDAD)[number]
 
 /** Novedad tal como la guarda novedad-service. */
 export interface NovedadApi {
+  subtitulo?: string | null
+  parrafo1?: string | null
+  parrafo2?: string | null
+  consejo?: string | null
+  subtituloDos?: string | null
+  parrafo3?: string | null
+  recomendacion1?: string | null
+  recomendacion2?: string | null
+  recomendacion3?: string | null
   id: number
   titulo: string
   descripcion: string
@@ -25,6 +34,15 @@ export interface NovedadApi {
 
 /** Datos que se envían al crear o editar. */
 export interface DatosNovedad {
+  subtitulo?: string | null
+  parrafo1?: string | null
+  parrafo2?: string | null
+  consejo?: string | null
+  subtituloDos?: string | null
+  parrafo3?: string | null
+  recomendacion1?: string | null
+  recomendacion2?: string | null
+  recomendacion3?: string | null
   titulo: string
   descripcion: string
   imagenUrl: string
@@ -60,6 +78,15 @@ export function desdeApi(n: NovedadApi): Novedad {
     fecha: formatearFechaNovedad(n.fechaPublicacion),
     titulo: n.titulo,
     descripcion: n.descripcion,
+    subtitulo: n.subtitulo ?? null,
+    parrafo1: n.parrafo1 ?? null,
+    parrafo2: n.parrafo2 ?? null,
+    consejo: n.consejo ?? null,
+    subtituloDos: n.subtituloDos ?? null,
+    parrafo3: n.parrafo3 ?? null,
+    recomendacion1: n.recomendacion1 ?? null,
+    recomendacion2: n.recomendacion2 ?? null,
+    recomendacion3: n.recomendacion3 ?? null,
     imagen: n.imagenUrl || IMAGEN_POR_DEFECTO,
     alt: n.titulo,
   }

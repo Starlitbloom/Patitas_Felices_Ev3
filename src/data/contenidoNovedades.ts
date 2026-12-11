@@ -8,6 +8,15 @@
 ========================================================= */
 
 export interface Novedad {
+  subtitulo?: string | null
+  parrafo1?: string | null
+  parrafo2?: string | null
+  consejo?: string | null
+  subtituloDos?: string | null
+  parrafo3?: string | null
+  recomendacion1?: string | null
+  recomendacion2?: string | null
+  recomendacion3?: string | null
   id: string
   categoria: 'Salud' | 'Prevención' | 'Bienestar' | 'Consejos'
   fecha: string
