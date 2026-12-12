@@ -23,7 +23,7 @@ function diaInicial(hoy: Date): Date {
   return d
 }
 
-const ESTADOS = ['Todas', 'Pendiente', 'Confirmada', 'Completada'] as const
+const ESTADOS = ['Todas', 'Pendiente', 'Confirmada'] as const
 type FiltroEstado = (typeof ESTADOS)[number]
 
 export default function AgendaPage() {
@@ -40,19 +40,30 @@ export default function AgendaPage() {
   // Las citas vienen de cita-service (MySQL)
   useEffect(() => {
     let activo = true
-    cargarCitas()
-      .then((lista) => {
-        if (activo) setTodasLasCitas(lista)
-      })
-      .catch((e: unknown) => {
+
+    const actualizarAgenda = async () => {
+      try {
+        const lista = await cargarCitas()
+        if (activo) {
+          setTodasLasCitas(lista)
+          setError('')
+        }
+      } catch (e: unknown) {
         if (activo) setError(mensajeDeError(e))
-      })
+      }
+    }
+
+    void actualizarAgenda()
+
+    const intervalo = window.setInterval(actualizarAgenda, 10000)
+
     return () => {
       activo = false
+      window.clearInterval(intervalo)
     }
-  }, [])
+  }, [fecha])
 
-  const medicos = listarVeterinarios().filter((v) => v.cargo === 'Médico veterinario')
+  const medicos = listarVeterinarios().filter((v) => v.cargo.trim().toLowerCase() === 'médico veterinario')
   const citas = todasLasCitas.filter((c) => estado === 'Todas' || c.estado === estado)
   const agenda = generarAgendaDia(fecha, medicos, citas)
   const dias = diasHabiles(lunes)
@@ -122,7 +133,6 @@ export default function AgendaPage() {
         <ul className="agenda-leyenda agenda-leyenda--admin">
           <li><span className="agenda-punto agenda-estado--pendiente" /> Pendiente</li>
           <li><span className="agenda-punto agenda-estado--confirmada" /> Confirmada</li>
-          <li><span className="agenda-punto agenda-estado--completada" /> Completada</li>
           <li><span className="agenda-punto agenda-punto--fuera" /> Fuera de horario</li>
         </ul>
       </section>

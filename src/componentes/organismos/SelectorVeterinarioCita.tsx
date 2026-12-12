@@ -437,14 +437,14 @@ const veterinarios =
 
                   <img
 
-                    src={veterinario.imagen}
+                    src={veterinario.imagen?.trim() || '/img/default-veterinario.png'}
                     alt={`Fotografía de ${veterinario.nombre}`}
                     loading="lazy"
                     onError={(evento) => {
                        const imagen = evento.currentTarget
 
-                    if (!imagen.src.endsWith('/img/equipo.png')) {
-                      imagen.src = '/img/equipo.png'
+                    if (!imagen.src.endsWith('/img/default-veterinario.png')) {
+                      imagen.src = '/img/default-veterinario.png'
                     }
                  }}
                />

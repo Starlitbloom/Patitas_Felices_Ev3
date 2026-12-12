@@ -57,7 +57,7 @@ export function TarjetaVeterinario({
       {/* Fotografía del profesional */}
 
       <img
-        src={imagen || '/img/equipo.png'}
+        src={imagen?.trim() || '/img/default-veterinario.png'}
         alt={`Fotografía de ${nombre}`}
         className="equipo-tarjeta-imagen"
 
@@ -71,10 +71,10 @@ export function TarjetaVeterinario({
           // falla la imagen de respaldo.
           if (
             !imagenActual.src.endsWith(
-              '/img/equipo.png'
+              '/img/default-veterinario.png'
             )
           ) {
-            imagenActual.src = '/img/equipo.png'
+            imagenActual.src = '/img/default-veterinario.png'
           }
 
         }}

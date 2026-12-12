@@ -149,7 +149,7 @@ function adaptarVeterinario(
       ? datos.dias
       : [],
 
-    imagen: datos.imagen || '/img/equipo.png',
+    imagen: datos.imagen?.trim() || '/img/default-veterinario.png',
   }
 }
 

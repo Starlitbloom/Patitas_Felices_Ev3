@@ -178,6 +178,25 @@ export default function PerfilPage() {
           ancha
         />
 
+        <div style={{ gridColumn: '1 / -1', textAlign: 'center', marginTop: '10px', marginBottom: '20px' }}>
+          <Link
+            to="/mis-citas"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: '#FFD1E4',
+              color: '#252538',
+              padding: '15px 30px',
+              borderRadius: '30px',
+              fontWeight: 600,
+              textDecoration: 'none'
+            }}
+          >
+            📅 Ver todas mis citas →
+          </Link>
+        </div>
+
         <p className="perfil-cerrar-sesion-wrap">
           <Link to="/mis-mensajes" className="perfil-card-link me-3">
             ✉️ Mis mensajes de contacto

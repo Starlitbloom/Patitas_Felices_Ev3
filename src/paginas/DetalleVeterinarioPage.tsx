@@ -23,6 +23,8 @@
 ========================================================= */
 
 import { useEffect, useState } from 'react'
+import { CalendarioVeterinario } from '../componentes/moleculas/CalendarioVeterinario'
+import '../componentes/moleculas/CalendarioVeterinario.css'
 import { useParams, useNavigate } from 'react-router-dom'
 
 import type { Veterinario } from '../types/veterinario'
@@ -497,7 +499,7 @@ function reservarHorario(hora: string) {
           <div className="col-12 col-md-5">
 
             <img
-              src={imagen || '/img/equipo.png'}
+              src={imagen?.trim() || '/img/default-veterinario.png'}
               alt={`Imagen representativa de ${nombre}`}
               className="equipo-detalle-imagen"
 
@@ -508,9 +510,9 @@ function reservarHorario(hora: string) {
                 const elemento = evento.currentTarget
 
                 if (
-                  !elemento.src.endsWith('/img/equipo.png')
+                  !elemento.src.endsWith('/img/default-veterinario.png')
                 ) {
-                  elemento.src = '/img/equipo.png'
+                  elemento.src = '/img/default-veterinario.png'
                 }
 
               }}
@@ -673,16 +675,12 @@ function reservarHorario(hora: string) {
             <strong>Selecciona una fecha:</strong>
           </label>
 
-          <input
-            id="fecha-agenda"
-            type="date"
-            className="form-control mt-2"
-            min={fechaLocalHoy()}
-            value={fechaAgenda}
-            onChange={(evento) =>
-              setFechaAgenda(evento.target.value)
-            }
-          />
+          <CalendarioVeterinario
+  id="fecha-agenda"
+  dias={dias}
+  value={fechaAgenda}
+  onChange={setFechaAgenda}
+/>
 
         </div>
 

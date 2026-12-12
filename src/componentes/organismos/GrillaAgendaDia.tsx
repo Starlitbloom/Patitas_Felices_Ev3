@@ -27,7 +27,15 @@ export function GrillaAgendaDia({ horas, columnas, onVerCita }: GrillaAgendaDiaP
         <div className="agenda-dia-esquina" />
         {columnas.map(({ veterinario, atiende }) => (
           <div key={veterinario.id} className="agenda-dia-medico">
-            <img src={veterinario.imagen} alt="" />
+            <img
+  src={veterinario.imagen?.trim() || '/img/default-veterinario.png'}
+  alt={veterinario.nombre}
+  onError={(evento) => {
+    if (!evento.currentTarget.src.endsWith('/img/default-veterinario.png')) {
+      evento.currentTarget.src = '/img/default-veterinario.png'
+    }
+  }}
+/>
             <div>
               <strong>{veterinario.nombre}</strong>
               <span>{atiende ? `${veterinario.horario} hrs` : 'No atiende este día'}</span>

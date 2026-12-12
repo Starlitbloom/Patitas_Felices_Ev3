@@ -131,7 +131,6 @@ export interface AgendaDia {
   resumen: { citas: number; pendientes: number; libres: number }
 }
 
-const esCancelada = (cita: Cita) => cita.estado?.toLowerCase() === 'cancelada'
 
 /** Duración guardada en la cita o 60 minutos si no la tiene (citas antiguas). */
 function duracion(cita: Cita): number {
@@ -147,7 +146,7 @@ function duracion(cita: Cita): number {
 export function generarAgendaDia(fecha: string, medicos: Veterinario[], citas: Cita[]): AgendaDia {
   const [anio, mes, dia] = fecha.split('-').map(Number)
   const nombreDia = NOMBRES_DIA[new Date(anio, mes - 1, dia).getDay()]
-  const delDia = citas.filter((c) => c.fecha === fecha && !esCancelada(c))
+  const delDia = citas.filter((c) => c.fecha === fecha && ['pendiente', 'confirmada'].includes(c.estado?.trim().toLowerCase()))
 
   const columnas = medicos.map((veterinario): ColumnaMedico => {
     const atiende = veterinario.dias.includes(nombreDia)

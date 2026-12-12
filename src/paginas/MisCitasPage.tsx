@@ -42,6 +42,9 @@ import type {
   NuevaCitaApi
 } from '../services/citasApiService'
 import { mensajeDeError } from '../services/api'
+import { consultarVeterinarioApiPorId } from '../services/veterinariosService'
+import { consultarHorariosOcupadosApi } from '../services/citasApiService'
+import type { Veterinario } from '../types/veterinario'
 
 /* =========================================================
    2. FORMATEAR FECHA
@@ -330,7 +333,7 @@ export default function MisCitasPage() {
 
     setNuevaFecha(cita.fecha || '')
 
-    setNuevaHora(cita.hora || '')
+    setNuevaHora((cita.hora || '').slice(0, 5))
 
     setErrorEdicion('')
 
@@ -365,10 +368,177 @@ export default function MisCitasPage() {
   ===================================================== */
   // Mientras cita-service no tenga GET /disponibilidad, el selector solo
   // bloquea horas pasadas. La validación definitiva debe hacerla el servidor.
-  const horasNoDisponibles = HORARIOS_CITAS.filter((hora) =>
-    nuevaFecha === fechaLocalHoy() &&
-    hora <= new Date().toTimeString().slice(0, 5)
+  // Disponibilidad real del profesional seleccionado.
+  const [disponibilidad, setDisponibilidad] = useState<{
+    clave: string
+    veterinario: Veterinario
+    ocupadas: string[]
+  } | null>(null)
+
+  const [errorDisponibilidad, setErrorDisponibilidad] = useState('')
+
+  const claveDisponibilidad = `${editandoId}|${nuevaFecha}`
+
+  useEffect(() => {
+    let activo = true
+
+    setDisponibilidad(null)
+    setErrorDisponibilidad('')
+
+    if (!citaEditando || !nuevaFecha) return
+
+    const id = citaEditando.veterinarioId
+
+    if (id == null) {
+      setErrorDisponibilidad('Contacta con la clinica para modificar una cita sin profesional asignado.')
+      return
+    }
+
+    async function cargarDisponibilidad() {
+      try {
+        const veterinario = await consultarVeterinarioApiPorId(Number(id))
+
+        if (!veterinario) {
+          throw new Error('No se encontro el veterinario de esta cita.')
+        }
+
+        const ocupadas = await consultarHorariosOcupadosApi(
+          Number(id),
+          nuevaFecha
+        )
+
+        if (activo) {
+          setDisponibilidad({
+            clave: claveDisponibilidad,
+            veterinario,
+            ocupadas
+          })
+        }
+      } catch (error: unknown) {
+        if (activo) {
+          setErrorDisponibilidad(mensajeDeError(error))
+        }
+      }
+    }
+
+    void cargarDisponibilidad()
+
+    return () => {
+      activo = false
+    }
+  }, [citaEditando, nuevaFecha, claveDisponibilidad])
+
+  const datosDisponibilidad =
+    disponibilidad?.clave === claveDisponibilidad
+      ? disponibilidad
+      : null
+
+  const veterinarioEdicion = datosDisponibilidad?.veterinario
+
+  const diasSemana = [
+    'Domingo', 'Lunes', 'Martes', 'Miércoles',
+    'Jueves', 'Viernes', 'Sábado'
+  ]
+
+  const normalizarDia = (dia: string) =>
+    dia.trim().normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+
+  const atiendeFecha = (fecha: string): boolean => {
+    if (!veterinarioEdicion || !fecha) return false
+
+    const dia = new Date(`${fecha}T12:00:00`).getDay()
+
+    return veterinarioEdicion.dias.some(
+      (d) => normalizarDia(d) === normalizarDia(diasSemana[dia])
+    )
+  }
+
+  const minutos = (hora: string): number => {
+    const [h, m] = hora.split(':').map(Number)
+    return h * 60 + m
+  }
+
+  const duracion = Math.max(
+    1,
+    citaEditando?.duracionMinutos || 60
   )
+
+  // Generar fechas segun los dias de atencion del veterinario.
+  const fechasDisponibles: string[] = []
+
+  if (veterinarioEdicion) {
+    const hoy = new Date()
+
+    for (let i = 0; i <= 90; i++) {
+      const dia = new Date(
+        hoy.getFullYear(),
+        hoy.getMonth(),
+        hoy.getDate() + i
+      )
+
+      const fecha = `${dia.getFullYear()}-${String(dia.getMonth() + 1).padStart(2, '0')}-${String(dia.getDate()).padStart(2, '0')}`
+
+      if (atiendeFecha(fecha)) {
+        fechasDisponibles.push(fecha)
+      }
+    }
+  }
+
+  if (nuevaFecha && nuevaFecha >= fechaLocalHoy() &&
+      atiendeFecha(nuevaFecha) &&
+      !fechasDisponibles.includes(nuevaFecha)) {
+    fechasDisponibles.push(nuevaFecha)
+    fechasDisponibles.sort()
+  }
+
+  const horasDisponibles = HORARIOS_CITAS.filter((hora) => {
+    if (!datosDisponibilidad || !veterinarioEdicion || !citaEditando) return false
+
+    if (nuevaFecha < fechaLocalHoy()) return false
+    if (!atiendeFecha(nuevaFecha)) return false
+
+    const rango = veterinarioEdicion.horario.match(
+      /(\d{2}:\d{2})\s*-\s*(\d{2}:\d{2})/
+    )
+
+    if (!rango) return false
+
+    const inicio = minutos(hora)
+    const fin = inicio + duracion
+
+    if (inicio < minutos(rango[1]) || fin > minutos(rango[2])) {
+      return false
+    }
+
+    if (
+      nuevaFecha === fechaLocalHoy() &&
+      hora <= new Date().toTimeString().slice(0, 5)
+    ) {
+      return false
+    }
+
+    // Excluir los minutos correspondientes a la propia reserva.
+    const mismaFecha = nuevaFecha === citaEditando.fecha
+    const inicioOriginal = minutos(citaEditando.hora)
+    const finOriginal = inicioOriginal + duracion
+
+    return !datosDisponibilidad.ocupadas.some((ocupada) => {
+      const minuto = minutos(ocupada)
+
+      if (
+        mismaFecha &&
+        minuto >= inicioOriginal &&
+        minuto < finOriginal
+      ) {
+        return false
+      }
+
+      return minuto >= inicio && minuto < fin
+    })
+  })
+
 
   /* =====================================================
      16. GUARDAR MODIFICACIÓN
@@ -447,7 +617,7 @@ export default function MisCitasPage() {
     ----------------------------------------- */
     if (
       
-    horasNoDisponibles.some((hora) => hora === nuevaHora)
+    !horasDisponibles.some((hora) => hora === nuevaHora)
 
     ) {
 
@@ -1027,23 +1197,29 @@ export default function MisCitasPage() {
                                 Nueva fecha
                               </label>
 
-                              <input
-                                id={`fecha-editar-${cita.id}`}
-                                type="date"
-                                min={fechaLocalHoy()}
-                                value={nuevaFecha}
-                                onChange={(evento) => {
+                              <select
+  id={`fecha-editar-${cita.id}`}
+  value={nuevaFecha}
+  onChange={(evento) => {
+    setNuevaFecha(evento.target.value)
+    setNuevaHora('')
+    setErrorEdicion('')
+  }}
+  required
+>
+  <option value="">Selecciona una fecha</option>
 
-                                  setNuevaFecha(
-                                    evento.target.value
-                                  )
-
-                                  setNuevaHora('')
-
-                                  setErrorEdicion('')
-                                }}
-                                required
-                              />
+  {fechasDisponibles.map((fecha) => (
+    <option key={fecha} value={fecha}>
+      {new Date(`${fecha}T12:00:00`).toLocaleDateString('es-CL', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      })}
+    </option>
+  ))}
+</select>
 
                             </div>
 
@@ -1067,7 +1243,7 @@ export default function MisCitasPage() {
 
                                   setErrorEdicion('')
                                 }}
-                                disabled={!nuevaFecha}
+                                disabled={!nuevaFecha || !datosDisponibilidad || horasDisponibles.length === 0}
                                 required
                               >
 
@@ -1075,22 +1251,10 @@ export default function MisCitasPage() {
                                   Selecciona una hora
                                 </option>
 
-                                {HORARIOS_CITAS.map((hora) => (
-
-                                  <option
-                                    key={hora}
-                                    value={hora}
-                                    disabled={
-                                      horasNoDisponibles.includes(hora)
-                                    }
-                                  >
+                                {horasDisponibles.map((hora) => (
+                                  <option key={hora} value={hora}>
                                     {hora}
-
-                                    {horasNoDisponibles.includes(hora)
-                                      ? ' (no disponible)'
-                                      : ''}
                                   </option>
-
                                 ))}
 
                               </select>
@@ -1098,7 +1262,34 @@ export default function MisCitasPage() {
                             </div>
 
 
-                            {/* Error de modificación */}
+                                                        {errorDisponibilidad && (
+                              <p className="mensaje-error-edicion" role="alert">
+                                {errorDisponibilidad}
+                              </p>
+                            )}
+
+                            {veterinarioEdicion && (
+                              <div className="campo-editar-cita">
+                                <small>
+                                  Horario de {veterinarioEdicion.nombre}: {' '}
+                                  {veterinarioEdicion.dias.join(', ')} · {' '}
+                                  {veterinarioEdicion.horario}
+                                </small>
+
+                                {!atiendeFecha(nuevaFecha) && (
+                                  <p className="mensaje-error-edicion">
+                                    El veterinario no atiende el dia seleccionado.
+                                  </p>
+                                )}
+
+                                {atiendeFecha(nuevaFecha) && horasDisponibles.length === 0 && (
+                                  <p className="mensaje-error-edicion">
+                                    No hay horarios disponibles para esta fecha.
+                                  </p>
+                                )}
+                              </div>
+                            )}
+{/* Error de modificación */}
                             {errorEdicion && (
 
                               <p
@@ -1117,7 +1308,7 @@ export default function MisCitasPage() {
                               <button
                                 type="submit"
                                 className="boton-guardar-cambios"
-                                disabled={procesando}
+                                disabled={procesando || !horasDisponibles.some((hora) => hora === nuevaHora)}
                               >
                                 Guardar cambios
                               </button>
