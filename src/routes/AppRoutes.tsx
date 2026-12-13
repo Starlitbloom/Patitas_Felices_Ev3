@@ -13,6 +13,7 @@ import { RutaProtegida } from './RutaProtegida'
 import InicioPage from '../paginas/InicioPage'
 import LoginPage from '../paginas/LoginPage'
 import RegistroPage from '../paginas/RegistroPage'
+import RecuperarPasswordPage from '../paginas/RecuperarPasswordPage'
 import PerfilPage from '../paginas/PerfilPage'
 import NoEncontradoPage from '../paginas/NoEncontradoPage'
 import EquipoPage from '../paginas/EquipoPage'
@@ -28,6 +29,7 @@ import AgendaPage from '../paginas/admin/AgendaPage'
 import CitasPage from '../paginas/admin/CitasPage'
 import MensajesPage from '../paginas/admin/MensajesPage'
 import NovedadesAdminPage from '../paginas/admin/NovedadesAdminPage'
+import RecordatoriosPage from '../paginas/admin/RecordatoriosPage'
 import MisMensajesPage from '../paginas/MisMensajesPage'
 
 /* =========================================================
@@ -55,6 +57,7 @@ export function AppRoutes() {
         <Route path="/" element={<InicioPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/registro" element={<RegistroPage />} />
+        <Route path="/recuperar" element={<RecuperarPasswordPage />} />
         {/* Vista nueva EP2: equipo veterinario con filtros y detalle con parámetro */}
         <Route path="/equipo" element={<EquipoPage />} />
         <Route path="/equipo/:id" element={<DetalleVeterinarioPage />} />
@@ -120,6 +123,7 @@ export function AppRoutes() {
         <Route path="mensajes" element={<MensajesPage />} />
         {/* EP3: novedades del sitio (novedad-service) — solo admin */}
         <Route path="novedades" element={<SoloAdmin><NovedadesAdminPage /></SoloAdmin>} />
+        <Route path="recordatorios" element={<RecordatoriosPage />} />
       </Route>
     </Routes>
   )

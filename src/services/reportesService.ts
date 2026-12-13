@@ -5,7 +5,7 @@
    citas, contacto y notificaciones. Si alguno está apagado, esa
    sección llega en null y su nombre aparece en serviciosNoDisponibles.
 ========================================================= */
-import { pedir } from './api'
+import { guardarArchivo, pedir, pedirArchivo } from './api'
 
 export interface Conteo {
   nombre: string
@@ -74,4 +74,15 @@ export function obtenerReporteCompleto(): Promise<ReporteCompleto> {
 
 export function obtenerExportacion(): Promise<Exportacion> {
   return pedir<Exportacion>('reporte', '/reportes/exportar')
+}
+
+/** Reporte general en PDF (solo ADMIN): lo arma report-service con openpdf y se descarga. */
+export async function descargarReportePdf(): Promise<void> {
+  const hoy = new Date().toISOString().slice(0, 10)
+  guardarArchivo(await pedirArchivo('reporte', '/reportes/exportar/pdf', `reporte-patitas-felices-${hoy}.pdf`))
+}
+
+/** Carnet de la mascota en PDF (dueño, admin o recepcionista). Siempre con los datos actuales. */
+export async function descargarCarnet(mascotaId: number | string): Promise<void> {
+  guardarArchivo(await pedirArchivo('reporte', `/reportes/carnet/mascotas/${mascotaId}`, 'carnet-mascota.pdf'))
 }

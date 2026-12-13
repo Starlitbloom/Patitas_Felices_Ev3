@@ -4,12 +4,14 @@
    consulta por WebClient a auth, mascotas, citas, contacto y notificaciones.
    "Exportar reporte completo" pide las filas a GET /reportes/exportar y arma
    un Excel con tres hojas (Usuarios, Mascotas y Citas) con SheetJS.
+   "Exportar PDF" descarga GET /reportes/exportar/pdf: el PDF lo arma
+   report-service (openpdf) con los mismos indicadores de esta página.
    Cada reporte generado queda registrado en el historial del backend. */
 import { useEffect, useState, type ReactNode } from 'react'
 import { ArcElement, BarElement, CategoryScale, Chart as ChartJS, Legend, LinearScale, Tooltip } from 'chart.js'
 import { Bar, Doughnut } from 'react-chartjs-2'
 import { mensajeDeError } from '../../services/api'
-import { obtenerExportacion, obtenerReporteCompleto, type ReporteCompleto } from '../../services/reportesService'
+import { descargarReportePdf, obtenerExportacion, obtenerReporteCompleto, type ReporteCompleto } from '../../services/reportesService'
 import { recortar } from '../../utils/estadisticas'
 import { exportarLibro } from '../../utils/exportarExcel'
 import { EncabezadoAdmin } from '../../componentes/organismos/EncabezadoAdmin'
@@ -48,6 +50,7 @@ export default function ReportesPage() {
   const [reporte, setReporte] = useState<ReporteCompleto | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [exportando, setExportando] = useState(false)
+  const [exportandoPdf, setExportandoPdf] = useState(false)
 
   useEffect(() => {
     let activo = true
@@ -68,6 +71,17 @@ export default function ReportesPage() {
       setError(mensajeDeError(e))
     } finally {
       setExportando(false)
+    }
+  }
+
+  const exportarPdf = async () => {
+    setExportandoPdf(true)
+    try {
+      await descargarReportePdf()
+    } catch (e) {
+      setError(mensajeDeError(e))
+    } finally {
+      setExportandoPdf(false)
     }
   }
 
@@ -267,6 +281,9 @@ export default function ReportesPage() {
       <div className="admin-reportes-exportar">
         <Boton variante="exportar" onClick={exportarTodo} disabled={exportando}>
           {exportando ? 'Preparando Excel…' : '📤 Exportar reporte completo (Excel)'}
+        </Boton>
+        <Boton variante="exportar" onClick={exportarPdf} disabled={exportandoPdf}>
+          {exportandoPdf ? 'Preparando PDF…' : '📄 Exportar reporte (PDF)'}
         </Boton>
       </div>
     </>

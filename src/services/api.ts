@@ -188,6 +188,76 @@ export async function pedir<T>(servicio: Servicio, ruta: string, opciones: Opcio
   return (await respuesta.json()) as T
 }
 
+/* ---------------- Descarga de archivos (PDF) ---------------- */
+
+export interface ArchivoDescargado {
+  blob: Blob
+  nombre: string
+}
+
+/** Lee el nombre del archivo del header Content-Disposition (attachment; filename="carnet-luna.pdf"). */
+export function nombreDesdeCabecera(cabecera: string | null, porDefecto: string): string {
+  const coincidencia = cabecera?.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i)
+  return coincidencia ? decodeURIComponent(coincidencia[1]) : porDefecto
+}
+
+/**
+ * Igual que pedir(), pero para respuestas que son un archivo (por ejemplo un PDF).
+ * Envía el token, lo renueva si venció y, si hay error, lanza ApiError con el mensaje del backend.
+ */
+export async function pedirArchivo(servicio: Servicio, ruta: string, nombrePorDefecto: string, reintento = false): Promise<ArchivoDescargado> {
+  const token = obtenerToken()
+  const headers: Record<string, string> = {}
+  if (token) headers.Authorization = `Bearer ${token}`
+
+  let respuesta: Response
+  try {
+    respuesta = await fetch(`${SERVICIOS[servicio]}${ruta}`, { headers })
+  } catch {
+    throw new ApiError(0, null, `No se pudo conectar con ${NOMBRE_SERVICIO[servicio]}. Revisa que el microservicio esté encendido.`)
+  }
+
+  if (respuesta.status === 502 || respuesta.status === 503 || respuesta.status === 504) {
+    throw new ApiError(0, null, `No se pudo conectar con ${NOMBRE_SERVICIO[servicio]}. Revisa que el microservicio esté encendido.`)
+  }
+
+  if (respuesta.status === 401 && token && !reintento) {
+    if (await renovarToken()) return pedirArchivo(servicio, ruta, nombrePorDefecto, true)
+    borrarTokens()
+    window.dispatchEvent(new Event(EVENTO_SESION_EXPIRADA))
+  }
+
+  if (!respuesta.ok) {
+    let campo: string | null = null
+    let mensaje = `Error ${respuesta.status} al comunicarse con ${NOMBRE_SERVICIO[servicio]}.`
+    try {
+      const error = (await respuesta.json()) as { campo?: string | null; mensaje?: string }
+      campo = error.campo ?? null
+      if (error.mensaje) mensaje = error.mensaje
+    } catch {
+      // Sin JSON: se usa el mensaje genérico
+    }
+    throw new ApiError(respuesta.status, campo, mensaje)
+  }
+
+  return {
+    blob: await respuesta.blob(),
+    nombre: nombreDesdeCabecera(respuesta.headers.get('Content-Disposition'), nombrePorDefecto),
+  }
+}
+
+/** Hace que el navegador descargue el archivo (crea un enlace temporal y lo "clickea"). */
+export function guardarArchivo({ blob, nombre }: ArchivoDescargado): void {
+  const url = URL.createObjectURL(blob)
+  const enlace = document.createElement('a')
+  enlace.href = url
+  enlace.download = nombre
+  document.body.appendChild(enlace)
+  enlace.click()
+  enlace.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
 /** Convierte cualquier error en un texto para mostrar en pantalla. */
 export function mensajeDeError(error: unknown): string {
   if (error instanceof ApiError) return error.message

@@ -57,3 +57,7 @@ test('P07 - READ: el detalle muestra la ficha de la mascota y avisa si no existe
   // Ahora sí debe aparecer el mensaje de error
   expect(await screen.findByText('Mascota no encontrada')).toBeInTheDocument()
 })
+test('P07 - El dueño ve el botón para descargar el carnet en PDF', async () => {
+  mostrarDetalle(String(ID_MASCOTA.rocky))
+  expect(await screen.findByRole('button', { name: /Descargar carnet/ })).toBeInTheDocument()
+})

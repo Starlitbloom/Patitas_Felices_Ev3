@@ -15,6 +15,7 @@ import {
   obtenerVacunas,
 } from '../services/mascotasService'
 import { mensajeDeError } from '../services/api'
+import { descargarCarnet } from '../services/reportesService'
 import { TEXTO_ESTADO_MASCOTA, type Mascota, type RegistroClinico, type RegistroVacuna } from '../types/mascota'
 import { cargarMisCitas, type Cita } from '../services/citasService'
 import { obtenerEspecieCita } from '../services/catalogoCitasService'
@@ -56,7 +57,7 @@ const ACCESOS: { clave: Seccion; icono: string; titulo: string; texto: string; e
 export default function DetalleMascotaPage() {
   /* Id de la mascota que viene en la dirección (/mascotas/:id) y usuario con sesión iniciada */
   const { id } = useParams<{ id: string }>()
-  const { usuario } = useAuth()
+  const { usuario, esPersonal } = useAuth()
 
   /* Datos que vienen del backend */
   const [mascota, setMascota] = useState<Mascota | null>(null)
@@ -87,6 +88,22 @@ export default function DetalleMascotaPage() {
       activo = false
     }
   }, [usuario])
+
+  /* Carnet en PDF (report-service): lo arma con los datos actuales cada vez que se descarga */
+  const [descargandoCarnet, setDescargandoCarnet] = useState(false)
+  const [errorCarnet, setErrorCarnet] = useState<string | null>(null)
+  const bajarCarnet = async () => {
+    if (!mascota) return
+    setDescargandoCarnet(true)
+    setErrorCarnet(null)
+    try {
+      await descargarCarnet(mascota.id)
+    } catch (error) {
+      setErrorCarnet(mensajeDeError(error))
+    } finally {
+      setDescargandoCarnet(false)
+    }
+  }
 
   /* Se incrementa al guardar cambios para volver a leer la mascota */
   const [version, setVersion] = useState(0)
@@ -258,6 +275,20 @@ const citasMascota = esDueño
 
             {/* Descripción de la mascota */}
             <p className="detalle-mascota-descripcion">{descripcion}</p>
+
+            {/* Carnet en PDF: solo el dueño/a, el administrador y la recepcionista */}
+            {usuario && (esDueño || esPersonal) && (
+              <div className="detalle-mascota-carnet">
+                <button type="button" className="boton-principal" onClick={bajarCarnet} disabled={descargandoCarnet}>
+                  {descargandoCarnet ? 'Generando carnet…' : '🪪 Descargar carnet (PDF)'}
+                </button>
+                {errorCarnet && (
+                  <p className="detalle-mascota-carnet-error" role="alert">
+                    {errorCarnet}
+                  </p>
+                )}
+              </div>
+            )}
 
             {/* Completar o editar los datos (solo el dueño/a) */}
             {esDueño && usuario && (

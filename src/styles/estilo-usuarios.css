@@ -306,6 +306,48 @@
     font-weight: bold;
 }
 
+/* ---------- Recuperar contraseña ---------- */
+.formulario-pie--olvido {
+    margin-top: 12px;
+}
+
+.recuperar-aviso {
+    max-width: 460px;
+    margin: 0 auto 16px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: #eaf7ef;
+    color: #1e7a46;
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.recuperar-aviso--error {
+    background: #fdecea;
+    color: #b3261e;
+}
+
+.recuperar-reenviar {
+    margin: 16px 0 0;
+    text-align: center;
+    font-size: 14px;
+    color: var(--gris-suave);
+}
+
+.recuperar-enlace {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--celeste-fuerte);
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.recuperar-enlace:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
 /* Accesos rápidos dentro de perfil.html (ej. "Ver mis mascotas", "Ver mis citas") */
 .perfil-accesos {
     max-width: 680px;

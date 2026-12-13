@@ -994,7 +994,10 @@
 
 /* Centra el botón "Exportar reporte completo" al final de reportes.html */
 .admin-reportes-exportar {
-    text-align: center;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
     margin-top: 10px;
 }
 

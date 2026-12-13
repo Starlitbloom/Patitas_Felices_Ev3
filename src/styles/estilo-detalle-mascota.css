@@ -394,6 +394,22 @@
     margin-top: 18px;
 }
 
+/* Botón "Descargar carnet (PDF)" */
+.detalle-mascota-carnet {
+    margin-top: 18px;
+}
+
+.detalle-mascota-carnet .boton-principal:disabled {
+    opacity: 0.7;
+    cursor: wait;
+}
+
+.detalle-mascota-carnet-error {
+    margin: 8px 0 0;
+    color: #c0392b;
+    font-size: 0.9rem;
+}
+
 .detalle-mascota-completar .mascota-acciones {
     justify-content: flex-start;
 }

@@ -30,6 +30,14 @@ export function validarPassword(password: string): string | null {
   return null
 }
 
+/** Código de recuperación de contraseña: exactamente 6 dígitos. */
+export function validarCodigo(codigo: string): string | null {
+  const valor = codigo.trim()
+  if (!valor) return 'Ingresa el código que te llegó al correo.'
+  if (!/^\d{6}$/.test(valor)) return 'El código debe tener 6 dígitos.'
+  return null
+}
+
 /** Valida que la confirmación sea igual a la contraseña. */
 export function validarConfirmacion(password: string, confirmacion: string): string | null {
   return password !== confirmacion ? 'Las contraseñas no coinciden.' : null

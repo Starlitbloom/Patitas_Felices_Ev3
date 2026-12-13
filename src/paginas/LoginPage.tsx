@@ -11,7 +11,9 @@ export default function LoginPage() {
   const { iniciarSesion } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const desde = (location.state as { desde?: string } | null)?.desde
+  const estado = location.state as { desde?: string; aviso?: string } | null
+  const desde = estado?.desde
+  const aviso = estado?.aviso // ej: "Tu contraseña fue cambiada..." (viene de /recuperar)
 
   const manejarLogin = async ({ correo, password }: DatosLogin): Promise<ErrorLogin | void> => {
     const resultado = await iniciarSesion(correo, password)
@@ -35,7 +37,15 @@ export default function LoginPage() {
       </div>
 
       <div className="login-split-formulario">
+        {aviso && (
+          <p className="recuperar-aviso" role="status">
+            {aviso}
+          </p>
+        )}
         <FormularioLogin onSubmit={manejarLogin} />
+        <p className="formulario-pie formulario-pie--olvido">
+          <Link to="/recuperar">¿Olvidaste tu contraseña?</Link>
+        </p>
         <p className="formulario-pie">
           ¿No tienes cuenta? <Link to="/registro" state={{ desde }}>Regístrate aquí</Link>
         </p>
