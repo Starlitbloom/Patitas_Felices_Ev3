@@ -6,6 +6,7 @@
    sección llega en null y su nombre aparece en serviciosNoDisponibles.
 ========================================================= */
 import { guardarArchivo, pedir, pedirArchivo } from './api'
+import type { Satisfaccion } from './encuestasService'
 
 export interface Conteo {
   nombre: string
@@ -52,6 +53,8 @@ export interface ReporteCompleto {
   } | null
   citas: { total: number; pendientes: number; confirmadas: number; canceladas: number; porServicio: Conteo[] } | null
   contacto: Record<string, number> | null
+  /** Encuestas de satisfacción (QR del carnet → /calificar). */
+  satisfaccion: Satisfaccion | null
   notificaciones: Record<string, number> | null
   serviciosNoDisponibles: string[]
   generadoPor: string

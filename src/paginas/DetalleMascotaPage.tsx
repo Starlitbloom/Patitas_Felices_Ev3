@@ -25,6 +25,7 @@ import { BloqueCompletarMascota } from '../componentes/organismos/BloqueCompleta
 import { TituloSeccion } from '../componentes/moleculas/TituloSeccion'
 import { TarjetaRegistroClinico } from '../componentes/moleculas/TarjetaRegistroClinico'
 import { TarjetaVacuna } from '../componentes/moleculas/TarjetaVacuna'
+import { imagenDeMascota } from '../utils/imagenMascota'
 
 /* Las tres secciones que se pueden abrir bajo la ficha */
 type Seccion = 'ficha' | 'historial' | 'vacunas'
@@ -228,7 +229,7 @@ const citasMascota = esDueño
         <div className="detalle-mascota-cabecera" id="ficha-mascota">
           {/* Foto de la mascota */}
           <div className="detalle-mascota-imagen">
-            <img src={imagen} alt={`${nombre}, ${especie.toLowerCase()}`} />
+            <img src={imagenDeMascota(imagen, especie)} alt={`${nombre}, ${especie.toLowerCase()}`} />
           </div>
 
           <div className="detalle-mascota-info">
@@ -282,6 +283,10 @@ const citasMascota = esDueño
                 <button type="button" className="boton-principal" onClick={bajarCarnet} disabled={descargandoCarnet}>
                   {descargandoCarnet ? 'Generando carnet…' : '🪪 Descargar carnet (PDF)'}
                 </button>
+                {/* Misma encuesta a la que lleva el QR del carnet */}
+                <Link to={`/calificar?mascota=${mascota.id}`} className="detalle-mascota-calificar">
+                  ⭐ Calificar la atención
+                </Link>
                 {errorCarnet && (
                   <p className="detalle-mascota-carnet-error" role="alert">
                     {errorCarnet}

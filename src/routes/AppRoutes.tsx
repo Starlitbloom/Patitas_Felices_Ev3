@@ -14,6 +14,7 @@ import InicioPage from '../paginas/InicioPage'
 import LoginPage from '../paginas/LoginPage'
 import RegistroPage from '../paginas/RegistroPage'
 import RecuperarPasswordPage from '../paginas/RecuperarPasswordPage'
+import CalificarPage from '../paginas/CalificarPage'
 import PerfilPage from '../paginas/PerfilPage'
 import NoEncontradoPage from '../paginas/NoEncontradoPage'
 import EquipoPage from '../paginas/EquipoPage'
@@ -59,6 +60,8 @@ export function AppRoutes() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/registro" element={<RegistroPage />} />
         <Route path="/recuperar" element={<RecuperarPasswordPage />} />
+        {/* Encuesta de satisfacción: la abre el QR del carnet de la mascota */}
+        <Route path="/calificar" element={<CalificarPage />} />
         {/* Vista nueva EP2: equipo veterinario con filtros y detalle con parámetro */}
         <Route path="/equipo" element={<EquipoPage />} />
         <Route path="/equipo/:id" element={<DetalleVeterinarioPage />} />

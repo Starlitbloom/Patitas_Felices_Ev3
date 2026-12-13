@@ -658,3 +658,32 @@ button.admin-nav-item {
     color: #ff9b9b;
     font-size: 0.85rem;
 }
+
+/* ---------- Admin: Reportes → últimos comentarios de satisfacción ---------- */
+.admin-comentarios {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 280px;
+    overflow-y: auto;
+}
+
+.admin-comentarios li {
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.admin-comentarios-estrellas {
+    color: #ffd166;
+    letter-spacing: 2px;
+}
+
+.admin-comentarios p {
+    margin: 4px 0 2px;
+    color: rgba(255, 255, 255, 0.85);
+    font-style: italic;
+}
+
+.admin-comentarios small {
+    color: rgba(255, 255, 255, 0.55);
+}

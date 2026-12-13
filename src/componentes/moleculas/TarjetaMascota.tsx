@@ -7,6 +7,7 @@
 import { Link } from 'react-router-dom'
 import type { Mascota } from '../../types/mascota'
 import { TEXTO_ESTADO_MASCOTA } from '../../types/mascota'
+import { imagenDeMascota } from '../../utils/imagenMascota'
 
 export interface TarjetaMascotaProps {
   mascota: Mascota
@@ -32,7 +33,7 @@ export function TarjetaMascota({ mascota, favorita, onAlternarFavorita }: Tarjet
           {favorita ? '♥' : '♡'}
         </button>
 
-        <img src={imagen} alt={`${nombre}, ${especie.toLowerCase()}`} />
+        <img src={imagenDeMascota(imagen, especie)} alt={`${nombre}, ${especie.toLowerCase()}`} />
       </div>
 
       {!completo && (

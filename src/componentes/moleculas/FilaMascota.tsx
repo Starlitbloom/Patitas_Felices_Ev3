@@ -1,6 +1,7 @@
 /* MOLÉCULA — Fila de la tabla de mascotas del panel admin. */
 import type { EstadoMascota, Mascota } from '../../types/mascota'
 import { TEXTO_ESTADO_MASCOTA } from '../../types/mascota'
+import { imagenDeMascota } from '../../utils/imagenMascota'
 import { Boton } from '../atomos/Boton'
 
 export interface FilaMascotaProps {
@@ -24,7 +25,7 @@ export function FilaMascota({ mascota, onEditar, onEliminar, onAtencion, onVacun
     <tr>
       <td>
         <div className="admin-celda-mascota">
-          {imagen && <img src={imagen} alt="" />}
+          <img src={imagenDeMascota(imagen, especie)} alt="" />
           <span>{nombre}</span>
         </div>
       </td>

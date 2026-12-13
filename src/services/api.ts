@@ -18,7 +18,18 @@
  * registrado en Eureka: /auth/** → auth-service, /cita/** → cita-service, etc.
  * Se pueden cambiar en el archivo .env (ver .env.example), por ejemplo para llamar directo a un puerto.
  */
-export const GATEWAY = import.meta.env.VITE_GATEWAY_URL ?? 'http://localhost:8080'
+export const GATEWAY = import.meta.env.VITE_GATEWAY_URL ?? gatewayPorDefecto()
+
+/**
+ * En el computador se llama directo al gateway (http://localhost:8080).
+ * Desde un celular en la misma red WiFi (por ejemplo al escanear el QR del carnet, que abre
+ * http://192.168.x.x:5173/calificar) "localhost" sería el propio celular: por eso se usa
+ * /gateway del mismo servidor de Vite, que reenvía al gateway (ver server.proxy en vite.config.ts).
+ */
+export function gatewayPorDefecto(hostname = typeof window === 'undefined' ? 'localhost' : window.location.hostname): string {
+  const esEsteComputador = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]'
+  return esEsteComputador ? 'http://localhost:8080' : `${window.location.origin}/gateway`
+}
 
 /** URL base de cada microservicio (a través del gateway). */
 export const SERVICIOS = {
