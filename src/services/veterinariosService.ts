@@ -123,6 +123,41 @@ function normalizarEspecie(
  * Si el profesional no tiene fotografía registrada,
  * utiliza una imagen existente en la carpeta public.
  */
+
+const DIAS_CLINICA = [
+  'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'
+]
+
+function normalizarDiaClinica(dia: string) {
+  return dia.trim().normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+}
+
+function diasDentroClinica(dias: string[]): string[] {
+  return DIAS_CLINICA.filter(d =>
+    dias.some(valor =>
+      normalizarDiaClinica(valor) === normalizarDiaClinica(d)
+    )
+  )
+}
+
+function horarioDentroClinica(horario: string): string {
+  const rango = horario?.match(
+    /^([01]\d|2[0-3]):([0-5]\d)\s*-\s*([01]\d|2[0-3]):([0-5]\d)$/
+  )
+
+  if (!rango) return ''
+
+  const entrada = `${rango[1]}:${rango[2]}`
+  const salida = `${rango[3]}:${rango[4]}`
+
+  const inicio = entrada < '09:00' ? '09:00' : entrada
+  const fin = salida > '19:00' ? '19:00' : salida
+
+  return inicio < fin ? `${inicio} - ${fin}` : ''
+}
+
 function adaptarVeterinario(
   datos: VeterinarioApi
 ): Veterinario {
@@ -145,9 +180,9 @@ function adaptarVeterinario(
 
     especies,
 
-    dias: Array.isArray(datos.dias)
-      ? datos.dias
-      : [],
+    dias: horarioDentroClinica(datos.horario) ? diasDentroClinica(datos.dias ?? []) : [],
+
+    horario: horarioDentroClinica(datos.horario),
 
     imagen: datos.imagen?.trim() || '/img/default-veterinario.png',
   }
@@ -298,5 +333,66 @@ export function filtrarVeterinarios(
       )
 
     )
+  )
+}
+
+
+// =========================================================
+// CRUD ADMINISTRATIVO DE VETERINARIOS
+// Todas las operaciones se realizan mediante la API.
+// Los cambios se guardan permanentemente en MySQL.
+// =========================================================
+
+export type DatosVeterinario = Omit<Veterinario, 'id'>
+
+/**
+ * Registra o actualiza un veterinario.
+ * POST: crear un nuevo registro.
+ * PUT: actualizar un registro existente.
+ */
+export async function guardarVeterinarioApi(
+  datos: DatosVeterinario,
+  id?: number
+) {
+  const respuesta = await pedir<VeterinarioApi>(
+    'veterinario',
+    id === undefined
+      ? '/veterinarios'
+      : `/veterinarios/${id}`,
+    {
+      metodo: id === undefined ? 'POST' : 'PUT',
+      cuerpo: datos,
+    }
+  )
+
+  const profesional = adaptarVeterinario(respuesta)
+
+  cacheVeterinarios = [
+    ...cacheVeterinarios.filter(
+      v => v.id !== profesional.id
+    ),
+    profesional
+  ]
+
+  return profesional
+}
+
+/**
+ * Elimina un veterinario mediante su ID.
+ * El backend comprueba si puede eliminarse.
+ */
+export async function eliminarVeterinarioApi(
+  id: number
+) {
+  await pedir<void>(
+    'veterinario',
+    `/veterinarios/${id}`,
+    {
+      metodo: 'DELETE'
+    }
+  )
+
+  cacheVeterinarios = cacheVeterinarios.filter(
+    v => v.id !== id
   )
 }

@@ -1,0 +1,402 @@
+import { useState, type FormEvent } from 'react'
+import type { Veterinario, Cargo, Especie } from '../../types/veterinario'
+import type { DatosVeterinario } from '../../services/veterinariosService'
+import { mensajeDeError } from '../../services/api'
+import { Boton } from '../atomos/Boton'
+import '../../styles/estilo-admin-veterinarios.css'
+
+const FOTO_DEFAULT = '/img/default-veterinario.png'
+
+const DIAS = [
+  'Lunes', 'Martes', 'Miércoles',
+  'Jueves', 'Viernes'
+]
+
+const ESPECIES: Especie[] = [
+  'Perros', 'Gatos', 'Conejos', 'Aves'
+]
+
+const CARGOS: Cargo[] = [
+  'Médico veterinario',
+  'Técnico veterinario',
+  'Recepcionista'
+]
+
+const VALORES_VACIOS: DatosVeterinario = {
+  nombre: '',
+  cargo: 'Médico veterinario',
+  titulo: '',
+  area: '',
+  especies: [],
+  experiencia: 0,
+  descripcion: '',
+  dias: [],
+  horario: '09:00 - 18:00',
+  imagen: '',
+  correo: ''
+}
+
+interface Props {
+  veterinario?: Veterinario
+  protegido?: boolean
+  onGuardar: (datos: DatosVeterinario) => Promise<void>
+  onCancelar: () => void
+}
+
+export function FormularioVeterinario({
+  veterinario,
+  protegido = false,
+  onGuardar,
+  onCancelar
+}: Props) {
+
+  const [datos, setDatos] = useState<DatosVeterinario>(() => {
+    if (!veterinario) return { ...VALORES_VACIOS }
+
+    const { id: _id, ...resto } = veterinario
+    return resto
+  })
+
+  const [guardando, setGuardando] = useState(false)
+  const [error, setError] = useState('')
+
+  function cambiar<K extends keyof DatosVeterinario>(
+    campo: K,
+    valor: DatosVeterinario[K]
+  ) {
+    setDatos(anterior => ({
+      ...anterior,
+      [campo]: valor
+    }))
+  }
+
+  function cambiarDia(dia: string) {
+    cambiar(
+      'dias',
+      DIAS.filter(d =>
+        d === dia
+          ? !datos.dias.includes(d)
+          : datos.dias.includes(d)
+      )
+    )
+  }
+
+  function cambiarEspecie(especie: Especie) {
+    cambiar(
+      'especies',
+      datos.especies.includes(especie)
+        ? datos.especies.filter(e => e !== especie)
+        : [...datos.especies, especie]
+    )
+  }
+
+  const [inicio, fin] = datos.horario.split(' - ')
+
+  async function guardar(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault()
+
+    if (guardando) return
+
+    setError('')
+
+    if (
+      !datos.nombre.trim() ||
+      !datos.titulo.trim() ||
+      !datos.area.trim() ||
+      !datos.descripcion.trim() ||
+      !datos.correo.trim()
+    ) {
+      setError('Completa todos los campos obligatorios.')
+      return
+    }
+
+    if (!datos.dias.length || datos.dias.some(d => !DIAS.includes(d))) {
+      setError('Selecciona al menos un día de atención.')
+      return
+    }
+
+    if (
+      datos.cargo === 'Médico veterinario' &&
+      !datos.especies.length
+    ) {
+      setError('Selecciona las especies que atiende.')
+      return
+    }
+
+    if (
+      !Number.isInteger(datos.experiencia) ||
+      datos.experiencia < 0
+    ) {
+      setError('La experiencia debe ser un número entero positivo o cero.')
+      return
+    }
+
+    const formatoHora = /^([01]\d|2[0-3]):[0-5]\d$/
+
+    if (
+      !inicio || !fin ||
+      !formatoHora.test(inicio) ||
+      !formatoHora.test(fin) ||
+      inicio >= fin || inicio < '09:00' || fin > '19:00'
+    ) {
+      setError('El horario debe estar entre las 09:00 y las 19:00, con inicio anterior al termino.')
+      return
+    }
+
+    setGuardando(true)
+
+    try {
+      await onGuardar({
+        ...datos,
+        nombre: datos.nombre.trim(),
+        titulo: datos.titulo.trim(),
+        area: datos.area.trim(),
+        descripcion: datos.descripcion.trim(),
+        correo: datos.correo.trim(),
+        imagen: datos.imagen.trim() || FOTO_DEFAULT
+      })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : mensajeDeError(e))
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  return (
+    <form
+      className="admin-vet-form"
+      onSubmit={guardar}
+    >
+      {error && (
+        <p
+          className="admin-aviso admin-aviso--error"
+          role="alert"
+        >
+          {error}
+        </p>
+      )}
+
+      <fieldset disabled={guardando}>
+
+        <div className="admin-vet-campos">
+
+          <label>
+            Nombre completo *
+            <input
+              className="admin-buscador"
+              required
+              maxLength={100}
+              value={datos.nombre}
+              onChange={e => cambiar('nombre', e.target.value)}
+            />
+          </label>
+
+          <label>
+            Correo electrónico *
+            <input
+              className="admin-buscador"
+              type="email"
+              required
+              maxLength={150}
+              readOnly={protegido}
+              value={datos.correo}
+              onChange={e => cambiar('correo', e.target.value)}
+            />
+          </label>
+
+          <label>
+            Cargo *
+            <select
+              className="admin-select"
+              value={datos.cargo}
+              onChange={e =>
+                cambiar('cargo', e.target.value as Cargo)
+              }
+            >
+              {CARGOS.map(cargo => (
+                <option key={cargo} value={cargo}>
+                  {cargo}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label>
+            Título profesional *
+            <input
+              className="admin-buscador"
+              required
+              maxLength={100}
+              value={datos.titulo}
+              onChange={e => cambiar('titulo', e.target.value)}
+            />
+          </label>
+
+          <label>
+            Área de especialización *
+            <input
+              className="admin-buscador"
+              required
+              maxLength={150}
+              value={datos.area}
+              onChange={e => cambiar('area', e.target.value)}
+            />
+          </label>
+
+          <label>
+            Años de experiencia *
+            <input
+              className="admin-buscador"
+              type="number"
+              min={0}
+              step={1}
+              required
+              value={datos.experiencia}
+              onChange={e =>
+                cambiar('experiencia', e.target.valueAsNumber)
+              }
+            />
+          </label>
+
+        </div>
+
+        <label>
+          Descripción profesional *
+          <textarea
+            className="admin-buscador"
+            required
+            rows={4}
+            maxLength={2000}
+            value={datos.descripcion}
+            onChange={e =>
+              cambiar('descripcion', e.target.value)
+            }
+          />
+        </label>
+
+        <fieldset>
+          <legend>Especies atendidas</legend>
+
+          <div className="admin-vet-checks">
+            {ESPECIES.map(especie => (
+              <label key={especie}>
+                <input
+                  type="checkbox"
+                  checked={datos.especies.includes(especie)}
+                  onChange={() => cambiarEspecie(especie)}
+                />
+                {especie}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Días de atención (lunes a viernes) *</legend>
+
+          <div className="admin-vet-checks">
+            {DIAS.map(dia => (
+              <label key={dia}>
+                <input
+                  type="checkbox"
+                  checked={datos.dias.includes(dia)}
+                  onChange={() => cambiarDia(dia)}
+                />
+                {dia}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <div className="admin-vet-campos">
+
+          <label>
+            Horario de inicio *
+            <input
+              className="admin-buscador"
+              type="time" min="09:00" max="19:00"
+              required
+              value={inicio || ''}
+              onChange={e =>
+                cambiar(
+                  'horario',
+                  `${e.target.value} - ${fin || ''}`
+                )
+              }
+            />
+          </label>
+
+          <label>
+            Horario de término *
+            <input
+              className="admin-buscador"
+              type="time" min="09:00" max="19:00"
+              required
+              value={fin || ''}
+              onChange={e =>
+                cambiar(
+                  'horario',
+                  `${inicio || ''} - ${e.target.value}`
+                )
+              }
+            />
+          </label>
+
+        </div>
+
+        <label>
+          Ruta o URL de fotografía (opcional)
+          <input
+            className="admin-buscador"
+            maxLength={500}
+            placeholder="/img/default-veterinario.png"
+            value={datos.imagen}
+            onChange={e =>
+              cambiar('imagen', e.target.value)
+            }
+          />
+        </label>
+
+        <img
+          className="admin-vet-preview"
+          src={datos.imagen.trim() || FOTO_DEFAULT}
+          alt="Vista previa de fotografía"
+          onError={e => {
+            if (!e.currentTarget.src.endsWith(FOTO_DEFAULT)) {
+              e.currentTarget.src = FOTO_DEFAULT
+            }
+          }}
+        />
+
+        {protegido && (
+          <p>
+            El correo electrónico de este integrante
+            original está protegido.
+          </p>
+        )}
+
+      </fieldset>
+
+      <div className="admin-panel-editar-botones">
+
+        <Boton
+          variante="limpiar"
+          disabled={guardando}
+          onClick={onCancelar}
+        >
+          Cancelar
+        </Boton>
+
+        <Boton
+          variante="exportar"
+          type="submit"
+          disabled={guardando}
+        >
+          {guardando ? 'Guardando...' : 'Guardar veterinario'}
+        </Boton>
+
+      </div>
+
+    </form>
+  )
+}

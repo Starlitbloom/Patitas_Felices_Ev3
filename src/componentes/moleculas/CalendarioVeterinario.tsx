@@ -54,6 +54,7 @@ export function CalendarioVeterinario({
   function disponible(fecha: Date) {
     return (
       formatoFecha(fecha) >= hoy &&
+      fecha.getDay() >= 1 && fecha.getDay() <= 5 &&
       diasAtencion.includes(
         normalizar(DIAS[fecha.getDay()])
       )
@@ -69,6 +70,7 @@ export function CalendarioVeterinario({
 
     const valida = (dia: Date) =>
       formatoFecha(dia) >= hoy &&
+      dia.getDay() >= 1 && dia.getDay() <= 5 &&
       diasPermitidos.includes(
         normalizar(DIAS[dia.getDay()])
       )

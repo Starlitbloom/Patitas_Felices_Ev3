@@ -20,6 +20,7 @@ const ITEMS = [
   { to: '/admin/mascotas', texto: 'Mascotas', icono: '🐾' },
   { to: '/admin/citas', texto: 'Citas', icono: '/img/icono-admin-citas.png' },
   { to: '/admin/agenda', texto: 'Agenda', icono: '📅' },
+  { to: '/admin/veterinarios', texto: 'Veterinarios', icono: '🩺', soloAdmin: true },
   { to: '/admin/mensajes', texto: 'Mensajes', icono: '✉️' },
   { to: '/admin/recordatorios', texto: 'Recordatorios', icono: '⏰' },
   { to: '/admin/novedades', texto: 'Novedades', icono: '📰', soloAdmin: true },

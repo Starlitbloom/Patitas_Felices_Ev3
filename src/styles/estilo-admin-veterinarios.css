@@ -1,0 +1,340 @@
+/* ADMINISTRACION DE VETERINARIOS */
+
+.admin-vet-form {
+  display: grid;
+  gap: 16px;
+}
+
+.admin-vet-form fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  margin: 0;
+  display: grid;
+  gap: 14px;
+}
+
+.admin-vet-form label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+  min-width: 0;
+}
+
+.admin-vet-form .admin-buscador,
+.admin-vet-form .admin-select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.admin-vet-form textarea {
+  height: auto;
+  resize: vertical;
+}
+
+.admin-vet-campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.admin-vet-form legend {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.admin-vet-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+
+.admin-vet-checks label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 400;
+}
+
+.admin-vet-checks input {
+  accent-color: #b379a4;
+  width: 17px;
+  height: 17px;
+  cursor: pointer;
+}
+
+.admin-vet-preview {
+  width: 130px;
+  height: 90px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+@media (max-width: 600px) {
+  .admin-vet-campos {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* TABLA ADMINISTRATIVA DE VETERINARIOS */
+
+.admin-vet-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.admin-vet-toolbar .admin-buscador {
+  flex: 1;
+  min-width: 220px;
+}
+
+.admin-vet-persona {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 210px;
+}
+
+.admin-vet-persona img {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.admin-vet-persona small,
+.admin-vet-secundario {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.admin-vet-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-vet-protegido {
+  color: #b379a4;
+  font-weight: 600;
+}
+
+.admin-vet-acciones button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.admin-vet-kpi {
+  padding: 20px;
+  border: 1px solid rgba(179, 121, 164, 0.3);
+  border-radius: 16px;
+  background: rgba(179, 121, 164, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-vet-kpi span {
+  font-size: 14px;
+}
+
+.admin-vet-kpi strong {
+  font-size: 30px;
+}
+
+@media (max-width: 600px) {
+  .admin-vet-toolbar > * {
+    width: 100%;
+  }
+}
+
+
+/* CORRECCION DE CONTRASTE DEL FORMULARIO */
+
+.admin-vet-form {
+  color: #f5f0fa;
+  color-scheme: dark;
+}
+
+.admin-vet-form label {
+  color: #eee5f5 !important;
+}
+
+.admin-vet-form legend {
+  color: #f5d1e6 !important;
+}
+
+.admin-vet-form p {
+  color: #d8cde5;
+}
+
+.admin-vet-form input:not([type="checkbox"]),
+.admin-vet-form select,
+.admin-vet-form textarea {
+  color: #ffffff !important;
+  background-color: #2e283f;
+  border-color: #554963;
+}
+
+.admin-vet-form input::placeholder,
+.admin-vet-form textarea::placeholder {
+  color: #b5a9c5 !important;
+  opacity: 1;
+}
+
+.admin-vet-form select option {
+  background-color: #2e283f;
+  color: #ffffff;
+}
+
+.admin-vet-form .admin-vet-checks label {
+  color: #e6dcee !important;
+}
+
+.admin-vet-form input:focus,
+.admin-vet-form select:focus,
+.admin-vet-form textarea:focus {
+  border-color: #e8a8cb;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(232, 168, 203, 0.15);
+}
+
+.admin-vet-form input[type="time"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+}
+
+.admin-vet-form input[readonly] {
+  color: #b5a9c5 !important;
+  cursor: not-allowed;
+}
+
+.admin-vet-form .admin-aviso--error {
+  color: #ff9cae !important;
+}
+
+
+/* CONTRASTE GENERAL DE VETERINARIOS */
+
+.admin-vet-page {
+  color: #ffffff;
+}
+
+.admin-vet-page h1,
+.admin-vet-page h2,
+.admin-vet-page h3,
+.admin-vet-page p,
+.admin-vet-page label,
+.admin-vet-page strong,
+.admin-vet-page small,
+.admin-vet-page th,
+.admin-vet-page td {
+  color: #ffffff !important;
+}
+
+.admin-vet-page .admin-vet-kpi span,
+.admin-vet-page .admin-vet-kpi strong {
+  color: #ffffff !important;
+  opacity: 1;
+}
+
+.admin-vet-page .admin-vet-persona small,
+.admin-vet-page .admin-vet-secundario,
+.admin-vet-page .admin-vet-protegido {
+  color: #ffffff !important;
+  opacity: 1 !important;
+}
+
+.admin-vet-page .admin-buscador,
+.admin-vet-page .admin-select {
+  color: #ffffff !important;
+  background-color: #2e283f;
+}
+
+.admin-vet-page .admin-buscador::placeholder {
+  color: #ffffff !important;
+  opacity: 1;
+}
+
+.admin-vet-page .admin-select option {
+  color: #ffffff;
+  background-color: #2e283f;
+}
+
+.admin-vet-form label,
+.admin-vet-form legend,
+.admin-vet-form p,
+.admin-vet-form .admin-vet-checks label {
+  color: #ffffff !important;
+  opacity: 1;
+}
+
+.admin-vet-form input,
+.admin-vet-form textarea,
+.admin-vet-form select {
+  color: #ffffff !important;
+}
+
+.admin-vet-form input::placeholder,
+.admin-vet-form textarea::placeholder {
+  color: #ffffff !important;
+  opacity: 1;
+}
+
+.admin-vet-page .admin-aviso--error,
+.admin-vet-form .admin-aviso--error {
+  color: #ff9cae !important;
+}
+
+
+/* VALIDACIONES DEL FORMULARIO DE VETERINARIOS */
+
+.admin-vet-form .admin-vet-error {
+  display: block;
+  color: #ff9cae !important;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  opacity: 1;
+  margin-top: 3px;
+}
+
+.admin-vet-form [aria-invalid="true"] {
+  border: 1px solid #ff879d !important;
+  box-shadow: 0 0 0 3px rgba(255, 135, 157, 0.10);
+}
+
+.admin-vet-form [aria-invalid="true"]:focus {
+  border-color: #ff879d !important;
+  box-shadow: 0 0 0 3px rgba(255, 135, 157, 0.20);
+}
+
+.admin-vet-form .admin-vet-alerta {
+  padding: 12px 16px;
+  border: 1px solid #ff879d;
+  background: rgba(255, 135, 157, 0.10);
+  border-radius: 10px;
+  color: #ffb5c2 !important;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.admin-vet-form .admin-vet-ayuda {
+  font-size: 12px;
+  font-weight: 400;
+  color: #ded4e9 !important;
+  opacity: 1;
+  line-height: 1.5;
+}
+
+.admin-vet-form label,
+.admin-vet-form legend,
+.admin-vet-form .admin-vet-checks label {
+  color: #ffffff !important;
+}

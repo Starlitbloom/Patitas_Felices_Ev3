@@ -26,6 +26,7 @@ import UsuariosPage from '../paginas/admin/UsuariosPage'
 import DetalleUsuarioPage from '../paginas/admin/DetalleUsuarioPage'
 import ReportesPage from '../paginas/admin/ReportesPage'
 import AgendaPage from '../paginas/admin/AgendaPage'
+import VeterinariosAdminPage from '../paginas/admin/VeterinariosAdminPage'
 import CitasPage from '../paginas/admin/CitasPage'
 import MensajesPage from '../paginas/admin/MensajesPage'
 import NovedadesAdminPage from '../paginas/admin/NovedadesAdminPage'
@@ -119,6 +120,7 @@ export function AppRoutes() {
         <Route path="mascotas" element={<MascotasAdminPage />} />
         <Route path="citas" element={<CitasPage />} />
         <Route path="agenda" element={<AgendaPage />} />
+        <Route path="veterinarios" element={<SoloAdmin><VeterinariosAdminPage /></SoloAdmin>} />
         {/* EP3: bandeja de contacto (contacto-service) — admin y recepcionista */}
         <Route path="mensajes" element={<MensajesPage />} />
         {/* EP3: novedades del sitio (novedad-service) — solo admin */}

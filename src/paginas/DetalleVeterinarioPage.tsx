@@ -371,7 +371,14 @@ useEffect(() => {
   } = veterinario
 
   // Solamente los médicos atienden citas.
-  const esMedico = cargo === 'Médico veterinario'
+  const cargoNormalizado = String(cargo ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+
+  const esMedico = /^(medico|medica) veterinari[oa]$/.test(cargoNormalizado)
 /* =====================================================
    CALCULAR HORARIOS DE ATENCIÓN
 ===================================================== */

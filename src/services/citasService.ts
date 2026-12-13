@@ -681,6 +681,27 @@ export function filtrarCitas(
 /* =========================================================
    17. HORAS NO DISPONIBLES
 ========================================================= */
+
+function fueraHorarioClinica(
+  fecha: string,
+  hora: string,
+  duracion: number
+): boolean {
+
+  const dia = fechaAObjeto(fecha)
+  const inicio = horaAMinutos(hora)
+
+  return (
+    !dia ||
+    dia.getDay() === 0 ||
+    dia.getDay() === 6 ||
+    inicio === null ||
+    duracion <= 0 ||
+    inicio < 540 ||
+    inicio + duracion > 1140
+  )
+}
+
 export function horasOcupadas(
 
   fecha: string,
@@ -739,6 +760,7 @@ export function horasOcupadas(
 
 
     return (
+      fueraHorarioClinica(fecha, hora, duracion) ||
       choca ||
       fueraDeJornada
     )
@@ -778,6 +800,10 @@ function validarDisponibilidad(
 
 
 ): string | null {
+    if (fueraHorarioClinica(fecha, hora, duracionParaAgenda(servicio))) {
+      return 'La cita debe realizarse de lunes a viernes entre las 09:00 y las 19:00.'
+    }
+
   /* -----------------------------------------
      Validar fecha.
   ----------------------------------------- */
