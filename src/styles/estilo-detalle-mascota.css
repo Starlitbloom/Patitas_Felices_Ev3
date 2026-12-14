@@ -396,14 +396,25 @@
 
 /* Botón "Descargar carnet (PDF)" */
 .detalle-mascota-carnet {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 22px;
     margin-top: 18px;
 }
 
 .detalle-mascota-calificar {
-    display: inline-block;
-    margin-left: 14px;
+    padding: 0;
+    border: none;
+    background: none;
+    font: inherit;
     font-weight: bold;
     color: #6c4ca0;
+    cursor: pointer;
+}
+
+.detalle-mascota-calificar:hover {
+    text-decoration: underline;
 }
 
 .detalle-mascota-carnet .boton-principal:disabled {
@@ -412,7 +423,8 @@
 }
 
 .detalle-mascota-carnet-error {
-    margin: 8px 0 0;
+    flex-basis: 100%;
+    margin: 0;
     color: #c0392b;
     font-size: 0.9rem;
 }
@@ -910,3 +922,30 @@
   }
 
 }
+
+/* Botón y ventana del QR para calificar desde el celular */
+.detalle-mascota-qr {
+    text-align: center;
+}
+
+.detalle-mascota-qr img {
+    width: 260px;
+    max-width: 100%;
+    margin-bottom: 12px;
+}
+
+.detalle-mascota-qr p {
+    margin: 0 0 10px;
+    color: var(--gris-suave);
+}
+
+.detalle-mascota-qr-o {
+    margin: 14px 0 6px !important;
+    font-weight: bold;
+}
+
+.detalle-mascota-qr-descargar {
+    font-weight: bold;
+    color: #6c4ca0;
+}
+

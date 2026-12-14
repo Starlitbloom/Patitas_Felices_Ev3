@@ -5,7 +5,7 @@
 ========================================================= */
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { ApiError, guardarTokens, nombreDesdeCabecera, pedirArchivo } from '../services/api'
-import { descargarCarnet } from '../services/reportesService'
+import { descargarCarnet, obtenerQrEncuesta } from '../services/reportesService'
 
 beforeEach(() => {
   localStorage.clear()
@@ -67,4 +67,19 @@ test('descargarCarnet: pide el carnet de la mascota y lo descarga', async () => 
   expect(crearUrl).toHaveBeenCalled()
   expect(clic).toHaveBeenCalled()
   expect((clic.mock.contexts[0] as HTMLAnchorElement).download).toBe('carnet-rocky.pdf')
+})
+
+test('obtenerQrEncuesta: pide el QR de la encuesta de la mascota', async () => {
+  const fetchFalso = vi.fn(async () =>
+    new Response(JSON.stringify({ url: 'http://192.168.1.50:5173/calificar?mascota=2', imagen: 'data:image/png;base64,iVBOR' }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    }),
+  )
+  vi.stubGlobal('fetch', fetchFalso)
+
+  const qr = await obtenerQrEncuesta(2)
+
+  expect(qr.url).toBe('http://192.168.1.50:5173/calificar?mascota=2')
+  expect(String((fetchFalso.mock.calls[0] as unknown as [string])[0])).toContain('/reporte/api/v1/reportes/carnet/mascotas/2/qr')
 })

@@ -85,6 +85,18 @@ export async function descargarReportePdf(): Promise<void> {
   guardarArchivo(await pedirArchivo('reporte', '/reportes/exportar/pdf', `reporte-patitas-felices-${hoy}.pdf`))
 }
 
+/** QR de la encuesta (el mismo del carnet) para mostrarlo en pantalla y escanearlo con el celular. */
+export interface QrEncuesta {
+  /** Dirección a la que lleva, ej: http://192.168.1.50:5173/calificar?mascota=2 */
+  url: string
+  /** Imagen PNG como data URL, lista para <img src> o para descargar */
+  imagen: string
+}
+
+export function obtenerQrEncuesta(mascotaId: number | string): Promise<QrEncuesta> {
+  return pedir<QrEncuesta>('reporte', `/reportes/carnet/mascotas/${mascotaId}/qr`)
+}
+
 /** Carnet de la mascota en PDF (dueño, admin o recepcionista). Siempre con los datos actuales. */
 export async function descargarCarnet(mascotaId: number | string): Promise<void> {
   guardarArchivo(await pedirArchivo('reporte', `/reportes/carnet/mascotas/${mascotaId}`, 'carnet-mascota.pdf'))

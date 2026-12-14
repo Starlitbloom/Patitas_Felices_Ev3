@@ -15,7 +15,8 @@ import {
   obtenerVacunas,
 } from '../services/mascotasService'
 import { mensajeDeError } from '../services/api'
-import { descargarCarnet } from '../services/reportesService'
+import { descargarCarnet, obtenerQrEncuesta, type QrEncuesta } from '../services/reportesService'
+import { Modal } from '../componentes/organismos/Modal'
 import { TEXTO_ESTADO_MASCOTA, type Mascota, type RegistroClinico, type RegistroVacuna } from '../types/mascota'
 import { cargarMisCitas, type Cita } from '../services/citasService'
 import { obtenerEspecieCita } from '../services/catalogoCitasService'
@@ -93,6 +94,22 @@ export default function DetalleMascotaPage() {
   /* Carnet en PDF (report-service): lo arma con los datos actuales cada vez que se descarga */
   const [descargandoCarnet, setDescargandoCarnet] = useState(false)
   const [errorCarnet, setErrorCarnet] = useState<string | null>(null)
+  /* QR de la encuesta para escanear con el celular (el mismo del carnet) */
+  const [qr, setQr] = useState<QrEncuesta | null>(null)
+  const [cargandoQr, setCargandoQr] = useState(false)
+  const verQr = async () => {
+    if (!mascota) return
+    setCargandoQr(true)
+    setErrorCarnet(null)
+    try {
+      setQr(await obtenerQrEncuesta(mascota.id))
+    } catch (error) {
+      setErrorCarnet(mensajeDeError(error))
+    } finally {
+      setCargandoQr(false)
+    }
+  }
+
   const bajarCarnet = async () => {
     if (!mascota) return
     setDescargandoCarnet(true)
@@ -283,10 +300,10 @@ const citasMascota = esDueño
                 <button type="button" className="boton-principal" onClick={bajarCarnet} disabled={descargandoCarnet}>
                   {descargandoCarnet ? 'Generando carnet…' : '🪪 Descargar carnet (PDF)'}
                 </button>
-                {/* Misma encuesta a la que lleva el QR del carnet */}
-                <Link to={`/calificar?mascota=${mascota.id}`} className="detalle-mascota-calificar">
-                  ⭐ Calificar la atención
-                </Link>
+                {/* Abre una ventana para responder la encuesta aquí o escanear el QR con el celular */}
+                <button type="button" className="detalle-mascota-calificar" onClick={() => void verQr()} disabled={cargandoQr}>
+                  {cargandoQr ? 'Cargando…' : '⭐ Calificar la atención'}
+                </button>
                 {errorCarnet && (
                   <p className="detalle-mascota-carnet-error" role="alert">
                     {errorCarnet}
@@ -294,6 +311,24 @@ const citasMascota = esDueño
                 )}
               </div>
             )}
+
+            <Modal abierto={qr !== null} titulo="Calificar la atención" onCerrar={() => setQr(null)}>
+              {qr && (
+                <div className="detalle-mascota-qr">
+                  <Link to={`/calificar?mascota=${mascota.id}`} className="boton-principal">
+                    Responder aquí
+                  </Link>
+                  <p className="detalle-mascota-qr-o">o escanea el código con la cámara del celular</p>
+                  <img src={qr.imagen} alt={`Código QR para calificar la atención de ${mascota.nombre}`} />
+                  <p>
+                    El celular debe estar conectado a la <strong>misma red WiFi</strong> que este computador.
+                  </p>
+                  <a href={qr.imagen} download={`qr-calificar-${mascota.nombre.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`} className="detalle-mascota-qr-descargar">
+                    Descargar QR (imagen)
+                  </a>
+                </div>
+              )}
+            </Modal>
 
             {/* Completar o editar los datos (solo el dueño/a) */}
             {esDueño && usuario && (
