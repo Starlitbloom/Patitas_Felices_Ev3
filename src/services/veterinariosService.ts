@@ -271,6 +271,17 @@ export async function consultarVeterinarioApiPorId(
  * La conservamos para evitar problemas en las
  * pantallas que todavía no conectamos a MySQL.
  */
+/**
+ * Reemplaza los veterinarios guardados en memoria.
+ * Lo usan las pruebas unitarias para simular la respuesta
+ * de veterinario-service sin levantar el backend.
+ */
+export function reemplazarCacheVeterinarios(
+  lista: Veterinario[]
+): void {
+  cacheVeterinarios = [...lista]
+}
+
 export function listarVeterinarios(): Veterinario[] {
   return [...cacheVeterinarios]
 }

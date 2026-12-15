@@ -10,6 +10,8 @@ import {
   reemplazarCacheCitas
 } from '../services/citasService'
 
+import { VETERINARIOS } from '../data/veterinarios'
+import { reemplazarCacheVeterinarios } from '../services/veterinariosService'
 import {
   datosCitaPrueba,
   siguienteDiaSemana
@@ -18,6 +20,8 @@ import {
 beforeEach(() => {
   localStorage.clear()
   reemplazarCacheCitas([])
+  // Veterinarios simulados (como si llegaran desde veterinario-service)
+  reemplazarCacheVeterinarios(VETERINARIOS)
 })
 
 test('P13 - evita reservar citas con horarios superpuestos', () => {

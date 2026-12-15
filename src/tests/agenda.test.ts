@@ -6,11 +6,13 @@
 ========================================================= */
 import { expect, test } from 'vitest'
 import { contarLibres, generarAgendaSemanal } from '../services/agendaService'
-import { obtenerVeterinarioPorId } from '../services/veterinariosService'
+import { obtenerVeterinarioPorId, reemplazarCacheVeterinarios } from '../services/veterinariosService'
+import { VETERINARIOS } from '../data/veterinarios'
 import { reemplazarCacheCitas, type Cita } from '../services/citasService'
 
 test('P05 - AGENDA: una hora con cita aparece ocupada y los días que el médico no atiende no tienen horas', () => {
-  // Datos de prueba
+  // Datos de prueba (veterinarios simulados, como si llegaran desde veterinario-service)
+  reemplazarCacheVeterinarios(VETERINARIOS)
   const medico = obtenerVeterinarioPorId(2)! // Dr. Matías Contreras: martes y jueves, 10:00 - 19:00
   const lunes = new Date(2030, 2, 4) // semana del lunes 4 de marzo de 2030
   const ahora = new Date(2030, 2, 1) // "hoy" es antes de esa semana: ninguna hora ha pasado

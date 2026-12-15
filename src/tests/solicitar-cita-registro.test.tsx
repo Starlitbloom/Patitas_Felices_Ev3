@@ -12,11 +12,15 @@ import {
   obtenerServicioCita
 } from '../services/catalogoCitasService'
 
+import { VETERINARIOS } from '../data/veterinarios'
+import { reemplazarCacheVeterinarios } from '../services/veterinariosService'
 import { datosCitaPrueba } from './datos-citas'
 
 beforeEach(() => {
   localStorage.clear()
   reemplazarCacheCitas([])
+  // Veterinarios simulados (como si llegaran desde veterinario-service)
+  reemplazarCacheVeterinarios(VETERINARIOS)
 })
 
 test('P11 - registra una cita veterinaria correctamente', () => {

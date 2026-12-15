@@ -11,11 +11,15 @@ import {
   reemplazarCacheCitas
 } from '../services/citasService'
 
+import { VETERINARIOS } from '../data/veterinarios'
+import { reemplazarCacheVeterinarios } from '../services/veterinariosService'
 import { datosCitaPrueba } from './datos-citas'
 
 beforeEach(() => {
   localStorage.clear()
   reemplazarCacheCitas([])
+  // Veterinarios simulados (como si llegaran desde veterinario-service)
+  reemplazarCacheVeterinarios(VETERINARIOS)
 })
 
 afterEach(() => vi.unstubAllGlobals())

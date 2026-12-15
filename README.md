@@ -157,6 +157,12 @@ se pueden cambiar para comprobar que la prueba falla.
 | `solicitar-cita-horarios.test.tsx` | P13 Horarios | Una cirugía de 10:00 deja ocupadas las 11:00 y una segunda cita a esa hora es rechazada |
 | `solicitar-cita-cancelacion.test.tsx` | P14 UPDATE | Cancelar una cita libera el horario y permite reservarlo de nuevo |
 | `solicitar-cita-mascota-registrada.test.tsx` | P15 Sin duplicados | Registrar la misma mascota dos veces (aunque cambie mayúsculas o espacios) deja una sola ficha |
+| `validaciones.test.ts` | P20 Validación | Correo, contraseña, confirmación y código de 6 dígitos muestran un mensaje claro según el error |
+| `validaciones.test.ts` | P21 Validación | RUN chileno (módulo 11), teléfono y campos obligatorios con género y número correctos |
+| `utilidades.test.ts` | P22 Vacunas y reportes | Estado del refuerzo (atrasada, próxima, al día) y conteos ordenados para los gráficos |
+
+Además hay pruebas de sesión, roles, contacto, recordatorios, recuperar contraseña, encuesta, descargas PDF y QR.
+En total: **26 archivos y 51 pruebas** (`npm run test:run`). El detalle está en el *Documento de Cobertura del Testing*.
 
 
 ## Integrantes
